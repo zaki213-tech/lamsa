@@ -1,0 +1,6 @@
+# Netlify: the site lives in dhikr-app/public (no build step).
+# With this file no "Base directory" setting is needed in the Netlify UI.
+[build]
+  base = "dhikr-app"
+  publish = "public"
+  command = ""
