@@ -21,15 +21,100 @@ function timeMode(){
   if (h >= 15 && h < 21) return "evening";
   return "random";
 }
-const NOW_LBL = {morning:"صباح الخير — حان وقت", evening:"مساء الخير — حان وقت", random:"في أي وقت"};
+const NOW_LBL = {morning:"حان وقت", evening:"حان وقت", random:"في أي وقت"};
 function renderNow(){
-  const m = timeMode();
+  const m = timeMode(), now = new Date(), h = now.getHours();
   $("#nowLbl").textContent = NOW_LBL[m];
   $("#nowTitle").textContent = TITLES[m];
+  $("#nowCnt").textContent = `${ADHKAR[m].length} ذكراً · بصوت ${self.CREDITS ? CREDITS.reader : ""}`;
+  $("#greet").textContent = h >= 4 && h < 12 ? "صباح الخير" : h >= 12 && h < 18 ? "مساء الخير" : "السلام عليكم";
+  const day = new Intl.DateTimeFormat("ar-DZ", {weekday:"long", day:"numeric", month:"long"}).format(now);
+  let hijri = "";
+  try{ hijri = new Intl.DateTimeFormat("ar-u-ca-islamic-umalqura-nu-latn", {day:"numeric", month:"long", year:"numeric"}).format(now); }catch{}
+  $("#today").textContent = [day, hijri].filter(Boolean).join(" · ");
+  document.querySelectorAll("[data-count]").forEach(el => el.textContent = ADHKAR[el.dataset.count].length + " ذكراً");
+}
+
+/* ---- مواقيت الصلاة (تُحسب على الهاتف، انظر prayer.js) ---- */
+const PRAYERS = [["fajr","الفجر","i-dawn"],["dhuhr","الظهر","i-sun"],["asr","العصر","i-asr"],["maghrib","المغرب","i-sunset"],["isha","العشاء","i-moon"]];
+const hm = d => d.toLocaleTimeString("ar-DZ-u-nu-latn", {hour:"2-digit", minute:"2-digit", hour12:false});
+const two = n => String(n).padStart(2,"0");
+function city(){ return store.get("city") || PrayerTimes.CITIES[0]; }
+function prayerState(now = new Date()){
+  const c = city(), today = PrayerTimes.times(now, c.lat, c.lng);
+  let next = PRAYERS.find(([k]) => today[k] > now);
+  let at = next ? today[next[0]] : null;
+  if (!next){   // بعد العشاء: الفجر غداً
+    const tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    next = PRAYERS[0]; at = PrayerTimes.times(tm, c.lat, c.lng).fajr;
+  }
+  return { c, today, next: next[0], name: next[1], at };
+}
+function renderPrayer(){
+  if (!self.PrayerTimes) return;
+  const s = prayerState();
+  $("#pCityName").textContent = s.c.name;
+  $("#pNext").textContent = `${s.name} · ${hm(s.at)}`;
+  const left = Math.max(0, Math.floor((s.at - Date.now()) / 1000));
+  $("#pLeft").textContent = `${two(Math.floor(left/3600))}:${two(Math.floor(left%3600/60))}:${two(left%60)}`;
+  $("#pRow").innerHTML = PRAYERS.map(([k,n,ic]) =>
+    `<div class="pr${k===s.next?" next":""}"><svg class="i"><use href="#${ic}"/></svg><span>${n}</span><b>${hm(s.today[k])}</b></div>`).join("");
+}
+setInterval(() => { if (!$("#home").classList.contains("hidden")) renderPrayer(); }, 1000);
+
+function openCities(){
+  const cur = city().name;
+  $("#cities").innerHTML = PrayerTimes.CITIES.map((c,i) => `<button data-c="${i}" class="${c.name===cur?"on":""}">${c.name}</button>`).join("");
+  $("#citySheet").classList.remove("hidden");
+}
+const closeCities = () => $("#citySheet").classList.add("hidden");
+$("#pCity").onclick = openCities;
+$("#cityX").onclick = closeCities;
+$("#citySheet").onclick = e => { if (e.target.id === "citySheet") closeCities(); };
+$("#cities").onclick = e => {
+  const b = e.target.closest("[data-c]"); if (!b) return;
+  store.set("city", PrayerTimes.CITIES[+b.dataset.c]); closeCities(); renderPrayer();
+};
+$("#cityLoc").onclick = () => {
+  if (!navigator.geolocation) return;
+  $("#cityLoc").lastChild.textContent = "جارٍ تحديد موقعك…";
+  navigator.geolocation.getCurrentPosition(p => {
+    store.set("city", {name:"موقعي الحالي", lat:p.coords.latitude, lng:p.coords.longitude});
+    $("#cityLoc").lastChild.textContent = "استعمل موقعي الحالي"; closeCities(); renderPrayer();
+  }, () => { $("#cityLoc").lastChild.textContent = "تعذّر تحديد الموقع — اختر مدينتك"; }, {timeout:10000, maximumAge:3600000});
+};
+
+/* ---- إحصائياتي (تُحفظ على الهاتف فقط) ---- */
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
+function track(field, amount){
+  const st = store.get("stats") || {}, k = dayKey();
+  st[k] = st[k] || {d:0, q:0}; st[k][field] += amount;
+  const keys = Object.keys(st).sort(); while (keys.length > 60) delete st[keys.shift()];   // آخر 60 يوماً
+  store.set("stats", st);
+}
+function renderStats(){
+  const st = store.get("stats") || {}, today = st[dayKey()] || {d:0, q:0};
+  $("#sToday").textContent = today.d;
+  $("#sQuran").textContent = Math.floor(today.q / 60);
+  let streak = 0;
+  for (let i = 0; ; i++){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const v = st[dayKey(d)];
+    if (v && (v.d || v.q >= 60)) streak++; else if (i > 0) break;
+  }
+  $("#sStreak").textContent = streak;
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const vals = days.map(d => (st[dayKey(d)] || {d:0}).d), max = Math.max(10, ...vals);
+  const wd = new Intl.DateTimeFormat("ar-DZ", {weekday:"short"});
+  $("#sBars").innerHTML = days.map((d, i) =>
+    `<div class="bar7${i===6?" today":""}"><em>${vals[i]||""}</em><i style="height:${Math.round(vals[i]/max*80)+6}%;animation-delay:${i*.05}s"></i>${wd.format(d)}</div>`).join("");
 }
 
 function show(id){ ["home","dhikr","quran"].forEach(s => $("#"+s).classList.toggle("hidden", s!==id)); window.scrollTo(0,0); }
-function setIcons(){ $("#dPlay").textContent = $("#qPlay").textContent = playing ? "❚❚" : "▶"; }
+function setIcons(){
+  document.querySelectorAll("#dPlay use, #qPlay use").forEach(u => u.setAttribute("href", playing ? "#i-pause" : "#i-play"));
+  document.body.classList.toggle("playing", playing);
+}
 function stopAll(){ token++; player.pause(); speechSynthesis.cancel(); playing=false; setIcons(); }
 const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 
@@ -76,9 +161,12 @@ function render(){
   $("#dText").textContent = d.text;
   $("#dNote").textContent = d.note ? "في المساء: " + d.note : "";
   $("#dNote").classList.toggle("hidden", !d.note);
+  $("#dProg").style.width = ((qi + (rep + 1) / d.n) / queue.length * 100) + "%";
+  const t = $("#dText"); t.style.animation = "none"; t.offsetWidth; t.style.animation = "";   // حركة ظهور النص
   $("#dMeta").textContent = [d.n>1 ? `التكرار ${rep+1} / ${d.n}` : "", `${qi+1} من ${queue.length}`].filter(Boolean).join(" · ");
 }
 function next(){
+  track("d", 1);   // ذكر اكتمل سماعه
   if (++rep >= queue[qi].n){ rep = 0; qi = (qi+1) % queue.length; }
   render(); if (playing) sayCurrent();
 }
@@ -172,11 +260,16 @@ $("#qPlay").onclick = () => {
   setIcons();
 };
 // حفظ موضع الاستماع للمتابعة لاحقاً
+let lastT = 0;
+const isQuran = () => !!curSura && player.src.startsWith(QURAN_SERVER);
 player.addEventListener("timeupdate", () => {
+  if (!isQuran()) return;   // تسجيلات الأذكار تمر من نفس المشغّل
+  if (!player.paused){ const dt = player.currentTime - lastT; if (dt > 0 && dt < 2) track("q", dt); }
+  lastT = player.currentTime;
   if (!curSura || Date.now() - lastSave < 4000) return;
   lastSave = Date.now(); store.set("last", {sura:curSura, t:player.currentTime});
 });
-player.addEventListener("pause", () => { if (curSura) store.set("last", {sura:curSura, t:player.currentTime}); });
+player.addEventListener("pause", () => { if (curSura && isQuran()) store.set("last", {sura:curSura, t:player.currentTime}); });
 
 // أزرار شاشة القفل وبلوتوث السيارة
 function setMediaSession(i){
@@ -208,7 +301,7 @@ document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
   if (g==="quran"){ stopAll(); drawSuras(); show("quran"); }
   else openDhikr(g);
 });
-document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { stopAll(); show("home"); renderNow(); renderContinue(); });
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { stopAll(); show("home"); renderNow(); renderContinue(); renderPrayer(); renderStats(); });
 
 /* ---- التثبيت (PWA) ---- */
 const visits = (store.get("visits")||0) + 1; store.set("visits", visits);
@@ -232,5 +325,5 @@ addEventListener("online", net); addEventListener("offline", net); net();
 
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
 
-renderNow(); renderContinue(); maybeShowInstall(); loadAudioList();
+renderNow(); renderPrayer(); renderStats(); renderContinue(); maybeShowInstall(); loadAudioList();
 speechSynthesis.getVoices();

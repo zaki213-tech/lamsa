@@ -4,135 +4,291 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لمسة — لمسة واحدة.. ويبدأ الذكر</title>
-<meta name="description" content="أذكار الصباح والمساء والقرآن الكريم بلمسة واحدة">
-<meta name="theme-color" content="#0f2a24">
+<meta name="description" content="أذكار الصباح والمساء والقرآن الكريم ومواقيت الصلاة بلمسة واحدة">
+<meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c221d" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="لمسة">
+<link rel="preload" href="fonts/tajawal-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
-  :root{--bg:#0f2a24;--card:#163a32;--line:#24564b;--gold:#d8b36a;--txt:#f3efe6;--mut:#a9b8b2}
-  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  /* ===== الألوان: نهاري (فاتح) وليلي (داكن) حسب إعداد الهاتف ===== */
+  :root{
+    --bg:#f4f1e8; --card:#ffffff; --card2:#faf8f2; --line:#e6e0d0;
+    --txt:#11261f; --mut:#6c7d77; --brand:#0f5c4a;
+    --gold:#b8892e; --gold2:#e2bf73; --badge:#e8f1ec; --badgeIc:#0f5c4a;
+    --hero1:#13705a; --hero2:#0a3a30; --heroTxt:#ffffff; --shadow:0 6px 22px rgba(15,60,48,.08);
+    --playIc:#0b3d32;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0c221d; --card:#143630; --card2:#11302a; --line:#22504a;
+      --txt:#f3efe6; --mut:#9fb3ac; --brand:#d8b36a;
+      --gold:#d8b36a; --gold2:#f0d394; --badge:#1d4a40; --badgeIc:#e2bf73;
+      --hero1:#1f5a4b; --hero2:#0e2c25; --heroTxt:#f8f3e7; --shadow:0 8px 26px rgba(0,0,0,.28);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;min-width:0}
   html,body{background:var(--bg)}
-  body{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;color:var(--txt);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
-  .wrap{width:100%;max-width:460px;padding:calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}
-  button{font-family:inherit;cursor:pointer}
+  body{font:16px/1.6 "Tajawal",system-ui,sans-serif;color:var(--txt);min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow-x:clip}
+  .wrap{width:100%;max-width:480px;padding:calc(16px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}
+  button{font-family:inherit;cursor:pointer;color:inherit}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .hidden{display:none!important}
-  .screen{flex:1;display:flex;flex-direction:column}
+  .screen{flex:1;display:flex;flex-direction:column;animation:enter .35s ease both}
+  svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .h{font-family:"El Messiri","Tajawal",sans-serif;font-weight:600}
 
-  .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 20px}
-  .logo .wordmark{height:64px;width:auto}
-  .logo p{color:var(--mut);font-size:14px}
+  /* ===== الرأس ===== */
+  .hdr{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .hdr .who{flex:1}
+  .hdr h1{font-size:22px;line-height:1.3}
+  .hdr .date{color:var(--mut);font-size:13px}
+  .mark{width:92px;height:46px;background:var(--brand);-webkit-mask:url(logo.svg) center/contain no-repeat;mask:url(logo.svg) center/contain no-repeat}
 
-  .now{background:linear-gradient(135deg,#225446,#163a32);border:1px solid var(--gold);border-radius:24px;padding:26px 20px;text-align:center;margin-bottom:22px}
-  .now .lbl{color:var(--mut);font-size:14px}
-  .now h2{font-size:24px;margin:6px 0 18px}
-  .play{width:96px;height:96px;border-radius:50%;border:none;background:var(--gold);color:var(--bg);font-size:38px;display:grid;place-items:center;margin:0 auto}
-  .play:active,.btn:active{transform:scale(.96)}
+  /* ===== بطاقة ذكر الوقت ===== */
+  .now{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 20px;color:var(--heroTxt);
+    background:radial-gradient(120% 90% at 100% 0%,rgba(226,191,115,.28),transparent 55%),linear-gradient(150deg,var(--hero1),var(--hero2));
+    box-shadow:0 14px 30px rgba(10,58,48,.28);margin-bottom:14px;display:flex;align-items:center;gap:16px}
+  .now .txt{flex:1;position:relative;z-index:1}
+  .now .lbl{opacity:.85;font-size:14px}
+  .now h2{font-size:27px;line-height:1.25;margin:2px 0 4px}
+  .now .cnt{font-size:13px;opacity:.75}
+  .now .deco{position:absolute;inset-inline-start:-10px;bottom:-8px;width:190px;height:110px;opacity:.13;color:#fff;pointer-events:none}
+  .play{position:relative;width:76px;height:76px;border-radius:50%;border:none;background:linear-gradient(145deg,var(--gold2),#c89a45);color:var(--playIc);display:grid;place-items:center;box-shadow:0 8px 20px rgba(184,137,46,.4);flex:none;transition:transform .15s}
+  .play svg.i{width:30px;height:30px;stroke:none;fill:currentColor}
+  .play:active{transform:scale(.93)}
+  .now .play::before,.now .play::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold2);animation:wave 2.4s ease-out infinite;pointer-events:none}
+  .now .play::after{animation-delay:1.2s}
+  .playing .ctrl .play::after,.playing .bar .play::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold2);animation:wave 2s ease-out infinite;pointer-events:none}
 
-  .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .btn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 8px;text-align:center;color:var(--txt);font-size:15px;font-weight:600}
-  .btn .ic{font-size:28px;display:block;margin-bottom:6px}
+  /* ===== مواقيت الصلاة ===== */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .ptop{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .ptop .nx{flex:1}
+  .ptop .nx small{display:block;color:var(--mut);font-size:13px}
+  .ptop .nx b{font-size:19px}
+  .ptop .left{font:600 23px/1 "El Messiri",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;direction:ltr}
+  .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card2);border-radius:99px;padding:6px 10px;font-size:13px;color:var(--mut)}
+  .chip svg.i{width:16px;height:16px}
+  .prow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .pr{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;border-radius:16px;background:var(--card2);border:1px solid transparent;font-size:12.5px;color:var(--mut);transition:background .3s}
+  .pr b{font-size:14px;color:var(--txt);font-variant-numeric:tabular-nums}
+  .pr svg.i{width:22px;height:22px;color:var(--gold)}
+  .pr.next{background:var(--badge);border-color:var(--gold)}
+  .pr.next b,.pr.next span{color:var(--txt);font-weight:700}
 
-  .cont{display:flex;align-items:center;gap:12px;background:var(--card);border:1px dashed var(--gold);border-radius:16px;padding:12px 14px;margin-top:14px;color:var(--txt);width:100%;text-align:right;font-size:15px}
+  /* ===== الأزرار الأربعة ===== */
+  .sec{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 10px}
+  .sec h3{font-size:17px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .btn{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;text-align:start;box-shadow:var(--shadow);transition:transform .15s;animation:rise .45s ease both}
+  .btn:nth-child(2){animation-delay:.05s}.btn:nth-child(3){animation-delay:.1s}.btn:nth-child(4){animation-delay:.15s}
+  .btn:active{transform:scale(.96)}
+  .btn .ic{width:48px;height:48px;border-radius:16px;background:var(--badge);color:var(--badgeIc);display:grid;place-items:center}
+  .btn .ic svg.i{width:28px;height:28px}
+  .btn b{font-size:16px}
+  .btn small{color:var(--mut);font-size:12.5px;margin-top:-8px}
+
+  .cont{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:var(--card);border:1px dashed var(--gold);border-radius:20px;padding:12px 14px;margin-bottom:14px}
+  .cont .ic{width:42px;height:42px;border-radius:14px;background:var(--badge);color:var(--badgeIc);display:grid;place-items:center;flex:none}
   .cont b{color:var(--gold)}
+  .cont small{color:var(--mut)}
 
-  .install{margin-top:16px;background:#0b211c;border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;line-height:1.8;display:flex;gap:10px;align-items:center}
-  .install .x{background:none;border:none;color:var(--mut);font-size:18px;margin-inline-start:auto}
-  .install .go{background:var(--gold);color:var(--bg);border:none;border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap}
+  /* ===== إحصائياتي ===== */
+  .stats .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+  .stats .n{background:var(--card2);border-radius:16px;padding:10px 4px;text-align:center}
+  .stats .n b{display:block;font:600 22px/1.2 "El Messiri",sans-serif;color:var(--gold)}
+  .stats .n small{color:var(--mut);font-size:12px}
+  .bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:116px}
+  .bar7{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:11.5px;color:var(--mut)}
+  .bar7 i{display:block;width:100%;max-width:26px;border-radius:9px 9px 4px 4px;background:var(--badge);min-height:6px;transform-origin:bottom;animation:grow .6s ease both}
+  .bar7.today i{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+  .bar7 em{font-style:normal;font-size:11px;color:var(--txt)}
 
-  .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-  .back{background:none;border:1px solid #2c5d52;color:var(--txt);border-radius:12px;padding:8px 14px;font-size:15px}
-  .top h2{font-size:19px;color:var(--gold)}
-  .caption{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px}
-  .caption .ar{font-size:24px;line-height:2.1}
-  .caption .meta{color:var(--mut);font-size:14px;margin:16px 0 24px}
+  .install{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;font-size:14px;line-height:1.7;margin-bottom:14px}
+  .install .x{background:none;border:none;color:var(--mut);margin-inline-start:auto;display:grid}
+  .install .go{background:var(--brand);color:var(--card);border:none;border-radius:12px;padding:8px 14px;font-weight:700;white-space:nowrap}
+
+  /* ===== شاشة الذكر ===== */
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .back{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+  .top h2{font-size:20px;flex:1}
+  .prog{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-bottom:14px}
+  .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:9px;transition:width .4s ease}
+  .caption{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px 18px;box-shadow:var(--shadow)}
+  .caption .ar{font:400 25px/2.05 "Amiri","Tajawal",serif;animation:fade .45s ease both}
   .caption .note{color:var(--gold);font-size:15px;line-height:1.8;margin-top:12px}
-  .ctrl{display:flex;align-items:center;justify-content:center;gap:14px}
-  .ctrl .play{margin:0}
-  .step{background:none;border:1px solid #2c5d52;color:var(--txt);border-radius:12px;padding:10px 12px;font-size:15px;min-height:44px;font-family:inherit}
-  .credits{color:var(--mut);font-size:13px;text-align:center;margin:14px 0 4px}
+  .caption .meta{display:inline-flex;align-self:center;gap:6px;background:var(--badge);color:var(--txt);border-radius:99px;padding:5px 14px;font-size:14px;margin-top:16px;font-variant-numeric:tabular-nums}
+  .ctrl{display:flex;align-items:center;justify-content:center;gap:22px;margin:20px 0 4px}
+  .step{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;box-shadow:var(--shadow)}
+  .step:active{transform:scale(.92)}
+  .credits{color:var(--mut);font-size:12.5px;text-align:center;margin:12px 0 0}
   .credits a{color:inherit}
 
-  .search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2c5d52;background:#0b211c;color:var(--txt);font-size:16px;margin-bottom:12px;font-family:inherit}
-  .list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1}
-  .sura{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:14px 16px;border-radius:14px;cursor:pointer;border:1px solid transparent}
-  .sura.on{border-color:var(--gold)}
-  .sura .n{color:var(--mut);font-size:13px}
-  .bar{position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:flex;align-items:center;gap:12px}
-  .bar .play{width:60px;height:60px;font-size:24px;margin:0}
-  .bar .t{flex:1;font-size:15px}
-  .bar .t small{display:block;color:var(--mut);font-size:12px}
-  .offline{position:sticky;top:0;width:100%;z-index:5;background:#7a5a1c;color:#fff;text-align:center;font-size:13px;padding:4px}
+  /* ===== القرآن ===== */
+  .search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:12px;color:var(--mut)}
+  .search input{flex:1;border:none;background:none;padding:13px 0;font:16px "Tajawal",sans-serif;color:var(--txt);outline:none}
+  .list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;padding-bottom:8px}
+  .sura{display:flex;align-items:center;gap:12px;background:var(--card);padding:12px 14px;border-radius:18px;cursor:pointer;border:1px solid var(--line)}
+  .sura .n{width:38px;height:38px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--badgeIc);background:var(--badge);flex:none;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+  .sura span:last-child{flex:1}
+  .sura.on{border-color:var(--gold);background:var(--card2)}
+  .bar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+  .bar .play{width:56px;height:56px}
+  .bar .play svg.i{width:24px;height:24px}
+  .bar .t{flex:1;font-size:15px;font-weight:700}
+  .bar .t small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+
+  /* ===== اختيار المدينة ===== */
+  .sheet{position:fixed;inset:0;z-index:20;background:rgba(5,20,16,.45);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s ease both}
+  .sheet .box{width:100%;max-width:480px;max-height:78dvh;background:var(--bg);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;animation:up .3s ease both}
+  .sheet .cities{display:grid;grid-template-columns:1fr 1fr;gap:8px;overflow:auto}
+  .sheet .cities button,.sheet .loc{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px;font-size:15px;text-align:start}
+  .sheet .loc{display:flex;align-items:center;gap:8px;color:var(--brand);font-weight:700}
+  .sheet .cities button.on{border-color:var(--gold);background:var(--badge)}
+
+  .offline{position:sticky;top:0;width:100%;z-index:5;background:#8a6420;color:#fff;text-align:center;font-size:13px;padding:5px}
+
+  @keyframes enter{from{opacity:0;transform:translateY(10px)}}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+  @keyframes fadein{from{opacity:0}}
+  @keyframes up{from{transform:translateY(100%)}}
+  @keyframes grow{from{transform:scaleY(0)}}
+  @keyframes wave{from{transform:scale(1);opacity:.7}to{transform:scale(1.6);opacity:0}}
+  @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
 </style>
 </head>
 <body>
+<!-- الأيقونات: خطوط بسيطة بروح شعار «لمسة» -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dawn" viewBox="0 0 24 24"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 5v3M5.3 9.3l2 2M18.7 9.3l-2 2M9 21h6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z"/><path d="M16.5 3.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></symbol>
+  <symbol id="i-beads" viewBox="0 0 24 24"><circle cx="12" cy="3.6" r="1.4"/><circle cx="16.4" cy="5" r="1.4"/><circle cx="19" cy="8.8" r="1.4"/><circle cx="18.6" cy="13.2" r="1.4"/><circle cx="7.6" cy="5" r="1.4"/><circle cx="5" cy="8.8" r="1.4"/><circle cx="5.4" cy="13.2" r="1.4"/><circle cx="8.2" cy="16.4" r="1.4"/><circle cx="15.8" cy="16.4" r="1.4"/><path d="M12 17.4v2.2M10.4 22l1.6-2.4 1.6 2.4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v12.5c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5V19"/><path d="M6 21l6-2 6 2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6.5v11L8 12z"/><path d="M7 6v12"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M8 6.5v11l8-5.5z"/><path d="M17 6v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
+  <symbol id="i-asr" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.6"/><path d="M9 2.5v1.6M2.5 9h1.6M4.4 4.4l1.1 1.1M13.6 4.4l-1.1 1.1"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.6 2.8 2.8 0 0 0-.8 5.4z"/></symbol>
+  <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 3v6M9.5 6.5L12 9l2.5-2.5M7 21h10"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M10.5 9v6l4.5-3z"/></symbol>
+  <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></symbol>
+  <symbol id="i-mosque" viewBox="0 0 120 70"><path fill="currentColor" stroke="none" d="M0 70V52h8V30l3-6 3 6v22h10V44c0-12 14-18 18-28 4 10 18 16 18 28v8h4V36c0-9 9-14 12-21 3 7 12 12 12 21v16h10V30l3-6 3 6v22h8v18z"/></symbol>
+</svg>
+
 <div class="offline hidden" id="offline">بدون إنترنت — الأذكار تعمل، القرآن يحتاج اتصالاً</div>
 <div class="wrap">
 
-  <!-- الرئيسية: ذكر الوقت أولاً (الخطة 1) + الاختيارات (الخطة 2) -->
+  <!-- ===== الرئيسية ===== -->
   <section id="home" class="screen">
-    <div class="logo">
-      <img src="logo.svg" alt="لمسة" class="wordmark">
-      <p>لمسة واحدة.. ويبدأ الذكر</p>
+    <header class="hdr">
+      <div class="who">
+        <h1 class="h" id="greet">السلام عليكم</h1>
+        <div class="date" id="today"></div>
+      </div>
+      <div class="mark" role="img" aria-label="لمسة"></div>
+    </header>
+
+    <div class="now" id="nowCard">
+      <svg class="deco" viewBox="0 0 120 70" aria-hidden="true"><use href="#i-mosque"/></svg>
+      <div class="txt">
+        <div class="lbl" id="nowLbl"></div>
+        <h2 class="h" id="nowTitle"></h2>
+        <div class="cnt" id="nowCnt"></div>
+      </div>
+      <button class="play" id="nowPlay" aria-label="تشغيل"><svg class="i"><use href="#i-play"/></svg></button>
     </div>
 
-    <div class="now">
-      <div class="lbl" id="nowLbl"></div>
-      <h2 id="nowTitle"></h2>
-      <button class="play" id="nowPlay" aria-label="تشغيل">▶</button>
+    <div class="card" id="prayer">
+      <div class="ptop">
+        <div class="nx"><small>الصلاة القادمة</small><b class="h" id="pNext"></b></div>
+        <div class="left" id="pLeft"></div>
+      </div>
+      <div class="prow" id="pRow"></div>
+      <div style="margin-top:10px"><button class="chip" id="pCity"><svg class="i"><use href="#i-pin"/></svg><span id="pCityName"></span></button></div>
     </div>
 
-    <div class="sub">أو اختر:</div>
+    <div class="sec"><h3 class="h">اختر</h3></div>
     <div class="grid">
-      <button class="btn" data-go="morning"><span class="ic">🌅</span>أذكار الصباح</button>
-      <button class="btn" data-go="evening"><span class="ic">🌙</span>أذكار المساء</button>
-      <button class="btn" data-go="random"><span class="ic">📿</span>أذكار وأدعية</button>
-      <button class="btn" data-go="quran"><span class="ic">📖</span>القرآن الكريم</button>
+      <button class="btn" data-go="morning"><span class="ic"><svg class="i"><use href="#i-dawn"/></svg></span><b>أذكار الصباح</b><small data-count="morning"></small></button>
+      <button class="btn" data-go="evening"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><b>أذكار المساء</b><small data-count="evening"></small></button>
+      <button class="btn" data-go="random"><span class="ic"><svg class="i"><use href="#i-beads"/></svg></span><b>أذكار وأدعية</b><small data-count="random"></small></button>
+      <button class="btn" data-go="quran"><span class="ic"><svg class="i"><use href="#i-book"/></svg></span><b>القرآن الكريم</b><small>114 سورة</small></button>
     </div>
 
-    <button class="cont hidden" id="cont">⏯ <span>متابعة <b id="contName"></b> <small id="contTime"></small></span></button>
+    <button class="cont hidden" id="cont"><span class="ic"><svg class="i"><use href="#i-resume"/></svg></span><span>متابعة <b id="contName"></b><br><small id="contTime"></small></span></button>
+
+    <div class="card stats" id="stats">
+      <div class="sec" style="margin-top:0"><h3 class="h">إحصائياتي</h3><span class="chip">آخر 7 أيام</span></div>
+      <div class="nums">
+        <div class="n"><b id="sToday">0</b><small>ذكر اليوم</small></div>
+        <div class="n"><b id="sQuran">0</b><small>دقيقة قرآن اليوم</small></div>
+        <div class="n"><b id="sStreak">0</b><small>أيام متتالية</small></div>
+      </div>
+      <div class="bars" id="sBars"></div>
+    </div>
 
     <div class="install hidden" id="install">
-      <span>📲</span>
+      <svg class="i"><use href="#i-install"/></svg>
       <span id="installTxt">ثبّت «لمسة» على هاتفك ليعمل حتى بدون إنترنت</span>
       <button class="go hidden" id="installGo">تثبيت</button>
-      <button class="x" id="installX" aria-label="إغلاق">✕</button>
+      <button class="x" id="installX" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button>
     </div>
   </section>
 
-  <!-- مشغّل الأذكار -->
+  <!-- ===== مشغّل الأذكار ===== -->
   <section id="dhikr" class="screen hidden">
-    <div class="top"><button class="back" data-back>→ رجوع</button><h2 id="dTitle"></h2></div>
+    <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h" id="dTitle"></h2></div>
+    <div class="prog"><i id="dProg"></i></div>
     <div class="caption">
       <div class="ar" id="dText"></div>
       <div class="note hidden" id="dNote"></div>
       <div class="meta" id="dMeta"></div>
-      <div class="ctrl">
-        <button class="step" id="dPrev" aria-label="الذكر السابق">→ السابق</button>
-        <button class="play" id="dPlay" aria-label="تشغيل أو إيقاف">▶</button>
-        <button class="step" id="dNext" aria-label="الذكر التالي">التالي ←</button>
-      </div>
+    </div>
+    <div class="ctrl">
+      <button class="step" id="dPrev" aria-label="الذكر السابق"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="play" id="dPlay" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="step" id="dNext" aria-label="الذكر التالي"><svg class="i"><use href="#i-next"/></svg></button>
     </div>
     <p class="credits" id="credits"></p>
   </section>
 
-  <!-- القرآن -->
+  <!-- ===== القرآن ===== -->
   <section id="quran" class="screen hidden">
-    <div class="top"><button class="back" data-back>→ رجوع</button><h2>القرآن الكريم</h2></div>
-    <input class="search" id="q" placeholder="ابحث عن سورة…">
+    <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h">القرآن الكريم</h2></div>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="ابحث عن سورة…"></label>
     <div class="list" id="suras"></div>
-    <div class="bar"><button class="play" id="qPlay">▶</button><div class="t" id="qNow">اختر سورة</div></div>
+    <div class="bar"><button class="play" id="qPlay" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button><div class="t" id="qNow">اختر سورة</div></div>
   </section>
+</div>
+
+<!-- اختيار المدينة لمواقيت الصلاة -->
+<div class="sheet hidden" id="citySheet">
+  <div class="box">
+    <div class="top" style="margin:0"><h2 class="h">اختر مدينتك</h2><button class="back" id="cityX" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg>استعمل موقعي الحالي</button>
+    <div class="cities" id="cities"></div>
+  </div>
 </div>
 
 <audio id="player" preload="none"></audio>
 
 <script src="content.js" defer></script>
+<script src="prayer.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

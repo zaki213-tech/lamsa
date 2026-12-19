@@ -170,6 +170,43 @@ await test("dhikr screen: next/previous buttons, evening note, credits line", as
   await ctx.close();
 });
 
+await test("prayer times: 5 prayers, next one highlighted with countdown, city choice is kept", async () => {
+  const { ctx, page } = await newPage({ timezoneId: "Africa/Algiers" });
+  await page.clock.setFixedTime(new Date("2026-12-19T13:30:00+01:00"));
+  await page.goto(URL0);
+  assert.equal(await page.locator("#pRow .pr").count(), 5);
+  assert.match(await page.textContent("#pNext"), /^العصر · 15:1\d$/);   // Algiers, 19 Dec: Asr ≈ 15:16
+  assert.match(await page.textContent("#pLeft"), /^01:[34]\d:\d\d$/);
+  assert.match(await page.textContent("#pRow .pr.next"), /العصر/);
+  assert.match(await page.textContent("#pRow"), /الظهر12:4\d/);
+  await page.click("#pCity");
+  await page.click("#cities [data-c='4']");                                // الشلف (further west: later times)
+  assert.ok(await page.isHidden("#citySheet"));
+  assert.equal(await page.textContent("#pCityName"), "الشلف");
+  assert.match(await page.textContent("#pRow"), /الظهر12:5\d/);
+  await page.reload();
+  assert.equal(await page.textContent("#pCityName"), "الشلف");
+  await ctx.close();
+});
+
+await test("my stats: adhkar heard today, 7-day bars, streak", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  assert.equal(await page.textContent("#sToday"), "0");
+  assert.equal(await page.locator("#sBars .bar7").count(), 7);
+  await page.evaluate(() => {
+    const st = {}, d = new Date(); d.setDate(d.getDate() - 1);
+    st[dayKey(d)] = { d: 5, q: 0 };
+    store.set("stats", st);
+    track("d", 3); track("q", 125); renderStats();
+  });
+  assert.equal(await page.textContent("#sToday"), "3");
+  assert.equal(await page.textContent("#sQuran"), "2");
+  assert.equal(await page.textContent("#sStreak"), "2");
+  assert.equal(await page.textContent("#sBars .bar7.today em"), "3");
+  await ctx.close();
+});
+
 /* ---------- Adhkar audio ---------- */
 // A throwaway copy of the app with 2 fake "recordings" (tones padded with silence), run through the real pipeline.
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

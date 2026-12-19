@@ -1,13 +1,22 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v6";
+const CACHE = "dhikr-v7";
 const AUDIO_CACHE = "dhikr-audio";
 const SHELL = [
   "./",
   "./index.html",
   "./content.js",
   "./app.js",
+  "./prayer.js",
+  "./fonts/fonts.css",
+  "./fonts/tajawal-400-arabic.woff2",
+  "./fonts/tajawal-400-latin.woff2",
+  "./fonts/tajawal-700-arabic.woff2",
+  "./fonts/tajawal-700-latin.woff2",
+  "./fonts/amiri-400-arabic.woff2",
+  "./fonts/elmessiri-600-arabic.woff2",
+  "./fonts/elmessiri-600-latin.woff2",
   "./logo.svg",
   "./manifest.webmanifest",
   "./icon-192.png",
