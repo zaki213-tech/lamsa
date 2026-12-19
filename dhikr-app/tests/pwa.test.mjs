@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createServer } from "../scripts/serve.mjs";
 import fs from "node:fs";
 import os from "node:os";
+import vm from "node:vm";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -148,6 +149,27 @@ await test("install hint shows on the 2nd visit (iPhone)", async () => {
   await ctx.close();
 });
 
+await test("dhikr screen: next/previous buttons, evening note, credits line", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.click("[data-go=evening]");
+  const first = await page.textContent("#dText");
+  await page.click("#dNext");
+  assert.notEqual(await page.textContent("#dText"), first);
+  assert.match(await page.textContent("#dMeta"), /^.*2 من \d+/);
+  await page.click("#dPrev");
+  assert.equal(await page.textContent("#dText"), first);
+  const iNote = await page.evaluate(() => ADHKAR.evening.findIndex((d, i) => d.note && !ADHKAR.evening[i + 1]?.note));
+  assert.ok(iNote >= 0, "evening list should carry at least one note");
+  await page.evaluate(i => { qi = i; render(); }, iNote);
+  assert.ok(await page.isVisible("#dNote"));
+  assert.match(await page.textContent("#dNote"), /^في المساء: /);
+  await page.click("#dNext");
+  assert.ok(await page.isHidden("#dNote"));
+  assert.match(await page.textContent("#credits"), /حصن المسلم.*حمد الدريهم/);
+  await ctx.close();
+});
+
 /* ---------- Adhkar audio ---------- */
 // A throwaway copy of the app with 2 fake "recordings" (tones padded with silence), run through the real pipeline.
 const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -157,23 +179,29 @@ fs.rmSync(path.join(TMP, "public/audio"), { recursive: true, force: true });
 fs.mkdirSync(path.join(TMP, "recordings"));
 const tone = (file, sec) => execFileSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", `sine=f=440:d=${sec}`,
   "-af", "adelay=1000,apad=pad_dur=1", "-ac", "2", path.join(TMP, "recordings", file)]);
-tone("d01.wav", 1.5);   // 1 s silence + 1.5 s voice + 1 s silence
-tone("d04.m4a", 0.8);   // d04 must be said 3 times
+// Pick test items from the real content: A (first), B (no recording → phone voice),
+// R (first item said 3 times, after B) and C (the item after R: listed, but its file is missing).
+const content = { self: {} }; vm.runInNewContext(fs.readFileSync(path.join(APP, "public/content.js"), "utf8"), content);
+const M = content.self.ADHKAR.morning;
+const iR = M.findIndex((d, i) => i >= 2 && d.n === 3);
+const A = M[0].id, B = M[1].id, R = M[iR].id, C = M[iR + 1].id;
+tone(A + ".wav", 1.5);  // 1 s silence + 1.5 s voice + 1 s silence
+tone(R + ".m4a", 0.8);  // must be said 3 times
 tone("zz99.wav", 0.5);  // not an id: must be ignored
 const prep = execFileSync("node", [path.join(APP, "scripts/prepare-audio.mjs")], { env: { ...process.env, DHIKR_ROOT: TMP } }).toString();
 const list = JSON.parse(fs.readFileSync(path.join(TMP, "public/audio/list.json")));
-// d05 is listed but its file is missing: the app must fall back to the phone voice.
-fs.writeFileSync(path.join(TMP, "public/audio/list.json"), JSON.stringify({ files: [...list.files, { id: "d05", v: "gone" }] }));
+// C is listed but its file is missing: the app must fall back to the phone voice.
+fs.writeFileSync(path.join(TMP, "public/audio/list.json"), JSON.stringify({ files: [...list.files, { id: C, v: "gone" }] }));
 const audioServer = createServer(path.join(TMP, "public")).listen(0);
 const AU = `http://localhost:${audioServer.address().port}/`;
 
 await test("recordings: trimmed, levelled, mono 64k MP3, listed with version", async () => {
-  assert.deepEqual(list.files.map(f => f.id), ["d01", "d04"]);
-  const d01 = list.files[0];
-  assert.ok(d01.sec > 1.3 && d01.sec < 2.2, `silence not trimmed: ${d01.sec}s`);
-  assert.match(d01.v, /^[0-9a-f]{8}$/);
+  assert.deepEqual(list.files.map(f => f.id).sort(), [A, R].sort());
+  const a = list.files.find(f => f.id === A);
+  assert.ok(a.sec > 1.3 && a.sec < 2.2, `silence not trimmed: ${a.sec}s`);
+  assert.match(a.v, /^[0-9a-f]{8}$/);
   const info = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=channels,bit_rate", "-of", "csv=p=0",
-    path.join(TMP, "public/audio/d01.mp3")]).toString().trim();
+    path.join(TMP, "public/audio", A + ".mp3")]).toString().trim();
   assert.equal(info, "1,64000");
   assert.match(prep, /Ignored.*zz99/);
 });
@@ -181,12 +209,12 @@ await test("recordings: trimmed, levelled, mono 64k MP3, listed with version", a
 await test("dhikr with a recording plays the MP3, then the next one uses phone voice", async () => {
   const { ctx, page } = await newPage();
   await page.goto(AU);
-  await page.waitForFunction(() => audioReady.has("d01"));
+  await page.waitForFunction(id => audioReady.has(id), A);
   await page.click("[data-go=morning]");
-  await page.waitForFunction(() => !document.querySelector("#player").paused && document.querySelector("#player").src.includes("d01.mp3?v="), null, { timeout: 5000 });
-  const d02 = await page.evaluate(() => ADHKAR.morning[1].text);
-  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, d02, { timeout: 8000 });
-  assert.ok(await page.evaluate(() => usingTTS), "d02 has no recording: should use phone voice");
+  await page.waitForFunction(id => !document.querySelector("#player").paused && document.querySelector("#player").src.includes(id + ".mp3?v="), A, { timeout: 5000 });
+  const textB = await page.evaluate(() => ADHKAR.morning[1].text);
+  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, textB, { timeout: 8000 });
+  assert.ok(await page.evaluate(() => usingTTS), "B has no recording: should use phone voice");
   assert.deepEqual(await page.evaluate(() => window.__csp), []);
   await ctx.close();
 });
@@ -194,24 +222,24 @@ await test("dhikr with a recording plays the MP3, then the next one uses phone v
 await test("repeat count replays the recording n times; missing file falls back to phone voice", async () => {
   const { ctx, page } = await newPage();
   await page.goto(AU);
-  await page.waitForFunction(() => audioReady.has("d04"));
+  await page.waitForFunction(id => audioReady.has(id), R);
   await page.click("[data-go=morning]");
-  await page.evaluate(() => {
+  await page.evaluate(i => {
     window.__plays = 0; document.querySelector("#player").addEventListener("playing", () => window.__plays++);
-    qi = 3; rep = 0; render(); sayCurrent();           // d04, n = 3
-  });
+    qi = i; rep = 0; render(); sayCurrent();           // R, n = 3
+  }, iR);
   assert.match(await page.textContent("#dMeta"), /1 \/ 3/);
-  const d05 = await page.evaluate(() => ADHKAR.morning[4].text);
-  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, d05, { timeout: 10000 });
+  const textC = await page.evaluate(i => ADHKAR.morning[i + 1].text, iR);
+  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, textC, { timeout: 10000 });
   assert.equal(await page.evaluate(() => window.__plays), 3);
-  await page.waitForFunction(() => !audioReady.has("d05") && usingTTS, null, { timeout: 5000 });
+  await page.waitForFunction(id => !audioReady.has(id) && usingTTS, C, { timeout: 5000 });
   await ctx.close();
 });
 
 await test("pause keeps the position; play continues from there", async () => {
   const { ctx, page } = await newPage();
   await page.goto(AU);
-  await page.waitForFunction(() => audioReady.has("d01"));
+  await page.waitForFunction(id => audioReady.has(id), A);
   await page.click("[data-go=morning]");
   await page.waitForFunction(() => document.querySelector("#player").currentTime > 0.5, null, { timeout: 5000 });
   await page.click("#dPlay");
@@ -233,11 +261,11 @@ await test("recordings are saved on the phone and play offline (with seeking)", 
   await ctx.setOffline(true);
   await page.reload();
   await page.click("[data-go=morning]");
-  await page.waitForFunction(() => !document.querySelector("#player").paused && document.querySelector("#player").src.includes("d01.mp3"), null, { timeout: 5000 });
-  const r = await page.evaluate(async () => {
-    const res = await fetch(audioUrl("d01"), { headers: { Range: "bytes=100-199" } });
+  await page.waitForFunction(id => !document.querySelector("#player").paused && document.querySelector("#player").src.includes(id + ".mp3"), A, { timeout: 5000 });
+  const r = await page.evaluate(async id => {
+    const res = await fetch(audioUrl(id), { headers: { Range: "bytes=100-199" } });
     return [res.status, (await res.arrayBuffer()).byteLength, res.headers.get("content-range")];
-  });
+  }, A);
   assert.equal(r[0], 206); assert.equal(r[1], 100); assert.match(r[2], /^bytes 100-199\//);
   await ctx.close();
 });

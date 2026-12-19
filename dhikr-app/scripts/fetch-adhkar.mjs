@@ -4,13 +4,13 @@
 //   npm run adhkar          (needs internet the first time + ffmpeg)
 //
 // For each selected dhikr it: downloads the recording, cuts the spoken instruction at the end
-// ("ثلاث مرات"… — the app repeats by itself), trims/levels/compresses it into public/audio/<id>.mp3,
+// ("ثلاث مرات"… — the app repeats by itself) at the verified points in adhkar.config.json "cuts", trims/levels/compresses it into public/audio/<id>.mp3,
 // and writes public/content.js (text, repeat count, notes) so text and audio always match.
 // A file in recordings/<id>.* (your own recording) wins over the dataset for that id.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { requireFfmpeg, instructionCut, encode, duration, writeList } from "./audio-lib.mjs";
+import { requireFfmpeg, encode, duration, writeList } from "./audio-lib.mjs";
 
 const ROOT = process.env.DHIKR_ROOT ? path.resolve(process.env.DHIKR_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -21,17 +21,18 @@ const NUMBERS = [[/مائة|مئة|مايه/, 100], [/عشر/, 10], [/سبع/, 7
 /** Parses one dataset item into { text, n, note, when, spokenInstruction }. */
 export function parseItem(raw, datasetCount) {
   let t = raw.trim();
-  let instruction = null;
-  // Instruction in parentheses after the dhikr: ((…)) (ثلاث مرات إذا أصبح).
-  const m = t.match(/\)\)\s*\(([^()]*)\)\s*\.?\s*$/);
-  if (m && /مر|أصبح|أمسى|اليوم/.test(stripMarks(m[1]))) {
-    instruction = m[1].trim();
-    t = t.slice(0, m.index + 2);
-  }
   // Notes like [وإذا أمسى قال: …] (other brackets are textual variants and stay in the text).
   const notes = [];
-  t = t.replace(/\[\s*(و\s*إذا[^\]]*)\]/g, (_, n) => { notes.push(n.trim()); return ""; });
-  t = t.replace(/\(\(|\)\)/g, "").replace(/^\((.*)\)\.?$/s, "$1").replace(/\s+([،,.])/g, "$1").replace(/\s{2,}/g, " ").trim().replace(/[.]$/, "");
+  t = t.replace(/\[\s*(و\s*إذا[^\]]*)\]/g, (_, n) => { notes.push(n.trim()); return ""; }).trim();
+  // Instruction in parentheses after the dhikr: ((…)) (ثلاث مرات إذا أصبح), also after a Quran
+  // bracket ﴾ and with an alternative: (عشر مرات)، أو (مرة واحدة عند الكسل).
+  let instruction = null;
+  const m = t.match(/(\)\)|﴾)\s*(\([^()]*\)(?:[^()]{0,12}\([^()]*\))?)\s*\.?\s*$/);
+  if (m && /مر|أصبح|أمسى|اليوم/.test(stripMarks(m[2]))) {
+    instruction = m[2].replace(/[()]/g, "").replace(/\s+/g, " ").trim();
+    t = t.slice(0, m.index + m[1].length);
+  }
+  t = t.replace(/\(\(|\)\)/g, "").replace(/^\((.*)\)\.?$/s, "$1").replace(/\*/g, "").replace(/\s+([،,.])/g, "$1").replace(/\s{2,}/g, " ").trim().replace(/[.]$/, "");
   let n = datasetCount || 1;
   if (instruction) for (const [re, v] of NUMBERS) if (re.test(stripMarks(instruction))) { n = v; break; }
   const plain = stripMarks(instruction || "");
@@ -91,11 +92,11 @@ async function main() {
     if (own.has(x.id)) { report.push(`  • ${x.id} your own recording (skipped)`); continue; }
     const src = path.join(CACHE, "audio", path.basename(x.audio));
     await download(`${RAW}${x.audio}`, src);
-    const cut = x.parsed.spokenInstruction ? instructionCut(src) : null;
+    const cut = cfg.cuts?.[x.id] ?? null;   // verified cut points only — never guessed
     encode(src, dst, cut);
     const before = duration(src), after = duration(dst);
     report.push(`  ✓ ${x.id} ${before.toFixed(1)}s → ${after.toFixed(1)}s` +
-      (cut ? `  (instruction cut at ${cut}s)` : x.parsed.spokenInstruction ? "  ⚠ instruction not found, kept whole" : ""));
+      (cut ? `  (instruction cut at ${cut}s)` : x.parsed.spokenInstruction ? "  ⚠ spoken instruction kept: add a cut in adhkar.config.json" : ""));
   }
   // Remove generated files that are no longer selected.
   for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3") && !unique.has(f.slice(0, -4))) fs.rmSync(path.join(OUT, f));

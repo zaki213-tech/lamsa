@@ -74,13 +74,16 @@ function openDhikr(m){
 function render(){
   const d = queue[qi];
   $("#dText").textContent = d.text;
-  $("#dMeta").textContent = [d.note, d.n>1 ? `التكرار ${rep+1} / ${d.n}` : "", `${qi+1} من ${queue.length}`].filter(Boolean).join(" · ");
+  $("#dNote").textContent = d.note ? "في المساء: " + d.note : "";
+  $("#dNote").classList.toggle("hidden", !d.note);
+  $("#dMeta").textContent = [d.n>1 ? `التكرار ${rep+1} / ${d.n}` : "", `${qi+1} من ${queue.length}`].filter(Boolean).join(" · ");
 }
 function next(){
   if (++rep >= queue[qi].n){ rep = 0; qi = (qi+1) % queue.length; }
   render(); if (playing) sayCurrent();
 }
 function skip(){ rep = 0; qi = (qi+1) % queue.length; render(); if (playing) sayCurrent(); }
+function prev(){ rep = 0; qi = (qi-1+queue.length) % queue.length; render(); if (playing) sayCurrent(); }
 
 function sayCurrent(){
   const d = queue[qi], my = ++token;
@@ -118,6 +121,14 @@ function resumeDhikr(){
   } else sayCurrent();
 }
 $("#dPlay").onclick = () => playing ? pauseDhikr() : resumeDhikr();
+$("#dNext").onclick = skip;
+$("#dPrev").onclick = prev;
+if (self.CREDITS){
+  const a = document.createElement("a");
+  a.href = CREDITS.url; a.target = "_blank"; a.rel = "noopener";
+  a.textContent = `${CREDITS.book} · بصوت ${CREDITS.reader}`;
+  $("#credits").append("التسجيلات: ", a);
+}
 
 function setDhikrMediaSession(){
   if (!("mediaSession" in navigator) || !dMode) return;
@@ -129,7 +140,7 @@ function setDhikrMediaSession(){
   ms.setActionHandler("play", resumeDhikr);
   ms.setActionHandler("pause", pauseDhikr);
   ms.setActionHandler("nexttrack", skip);
-  ms.setActionHandler("previoustrack", null);
+  ms.setActionHandler("previoustrack", prev);
 }
 
 /* ---- القرآن ---- */

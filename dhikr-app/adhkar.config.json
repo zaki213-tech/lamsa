@@ -7,11 +7,53 @@
     "reader": "حمد الدريهم"
   },
   "lists": {
-    "morning": { "title": "أذكار الصباح", "items": ["1:*"], "skipWhen": "evening" },
-    "evening": { "title": "أذكار المساء", "items": ["1:*"], "skipWhen": "morning" },
+    "morning": {
+      "title": "أذكار الصباح",
+      "items": [
+        "1:*"
+      ],
+      "skipWhen": "evening"
+    },
+    "evening": {
+      "title": "أذكار المساء",
+      "items": [
+        "1:*"
+      ],
+      "skipWhen": "morning"
+    },
     "random": {
       "title": "أذكار وأدعية",
-      "items": ["95:1", "8:1", "8:2", "9:1", "41:1", "34:2", "35:1", "35:2", "35:3", "70:1", "1:22", "1:24"]
+      "items": [
+        "95:1",
+        "8:1",
+        "8:2",
+        "9:1",
+        "41:1",
+        "34:2",
+        "35:1",
+        "35:2",
+        "35:3",
+        "70:1",
+        "1:22",
+        "1:24"
+      ]
     }
+  },
+  "_cuts_help": "Seconds in the source recording where the dhikr ends and the reader's spoken instruction (\"ثلاث مرات\"…) begins. Checked against word timestamps of a transcript; audio after this point is removed. Items not listed are kept whole.",
+  "cuts": {
+    "h1-02": 88.2,
+    "h1-06": 20.9,
+    "h1-08": 26.7,
+    "h1-09": 7.8,
+    "h1-12": 8.9,
+    "h1-13": 10.5,
+    "h1-17": 2.9,
+    "h1-18": 11.2,
+    "h1-19": 10.4,
+    "h1-20": 11.7,
+    "h1-21": 9.3,
+    "h1-22": 4.1,
+    "h1-23": 5.7,
+    "h1-24": 4.8
   }
 }

@@ -51,6 +51,12 @@
   .caption{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px}
   .caption .ar{font-size:24px;line-height:2.1}
   .caption .meta{color:var(--mut);font-size:14px;margin:16px 0 24px}
+  .caption .note{color:var(--gold);font-size:15px;line-height:1.8;margin-top:12px}
+  .ctrl{display:flex;align-items:center;justify-content:center;gap:14px}
+  .ctrl .play{margin:0}
+  .step{background:none;border:1px solid #2c5d52;color:var(--txt);border-radius:12px;padding:10px 12px;font-size:15px;min-height:44px;font-family:inherit}
+  .credits{color:var(--mut);font-size:13px;text-align:center;margin:14px 0 4px}
+  .credits a{color:inherit}
 
   .search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2c5d52;background:#0b211c;color:var(--txt);font-size:16px;margin-bottom:12px;font-family:inherit}
   .list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1}
@@ -104,9 +110,15 @@
     <div class="top"><button class="back" data-back>→ رجوع</button><h2 id="dTitle"></h2></div>
     <div class="caption">
       <div class="ar" id="dText"></div>
+      <div class="note hidden" id="dNote"></div>
       <div class="meta" id="dMeta"></div>
-      <button class="play" id="dPlay">▶</button>
+      <div class="ctrl">
+        <button class="step" id="dPrev" aria-label="الذكر السابق">→ السابق</button>
+        <button class="play" id="dPlay" aria-label="تشغيل أو إيقاف">▶</button>
+        <button class="step" id="dNext" aria-label="الذكر التالي">التالي ←</button>
+      </div>
     </div>
+    <p class="credits" id="credits"></p>
   </section>
 
   <!-- القرآن -->
