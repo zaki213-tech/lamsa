@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لمسة — لمسة واحدة.. ويبدأ الذكر</title>
+<meta name="description" content="أذكار الصباح والمساء والقرآن الكريم بلمسة واحدة">
+<meta name="theme-color" content="#0f2a24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="لمسة">
+<style>
+  :root{--bg:#0f2a24;--card:#163a32;--line:#24564b;--gold:#d8b36a;--txt:#f3efe6;--mut:#a9b8b2}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg)}
+  body{font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif;color:var(--txt);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+  .wrap{width:100%;max-width:460px;padding:calc(18px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));flex:1;display:flex;flex-direction:column}
+  button{font-family:inherit;cursor:pointer}
+  .hidden{display:none!important}
+  .screen{flex:1;display:flex;flex-direction:column}
+
+  .logo{display:flex;flex-direction:column;align-items:center;gap:6px;margin:4px 0 20px}
+  .logo .wordmark{height:64px;width:auto}
+  .logo p{color:var(--mut);font-size:14px}
+
+  .now{background:linear-gradient(135deg,#225446,#163a32);border:1px solid var(--gold);border-radius:24px;padding:26px 20px;text-align:center;margin-bottom:22px}
+  .now .lbl{color:var(--mut);font-size:14px}
+  .now h2{font-size:24px;margin:6px 0 18px}
+  .play{width:96px;height:96px;border-radius:50%;border:none;background:var(--gold);color:var(--bg);font-size:38px;display:grid;place-items:center;margin:0 auto}
+  .play:active,.btn:active{transform:scale(.96)}
+
+  .sub{color:var(--mut);font-size:14px;margin-bottom:10px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .btn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 8px;text-align:center;color:var(--txt);font-size:15px;font-weight:600}
+  .btn .ic{font-size:28px;display:block;margin-bottom:6px}
+
+  .cont{display:flex;align-items:center;gap:12px;background:var(--card);border:1px dashed var(--gold);border-radius:16px;padding:12px 14px;margin-top:14px;color:var(--txt);width:100%;text-align:right;font-size:15px}
+  .cont b{color:var(--gold)}
+
+  .install{margin-top:16px;background:#0b211c;border:1px solid var(--line);border-radius:16px;padding:14px;font-size:14px;line-height:1.8;display:flex;gap:10px;align-items:center}
+  .install .x{background:none;border:none;color:var(--mut);font-size:18px;margin-inline-start:auto}
+  .install .go{background:var(--gold);color:var(--bg);border:none;border-radius:10px;padding:8px 14px;font-weight:700;white-space:nowrap}
+
+  .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .back{background:none;border:1px solid #2c5d52;color:var(--txt);border-radius:12px;padding:8px 14px;font-size:15px}
+  .top h2{font-size:19px;color:var(--gold)}
+  .caption{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px}
+  .caption .ar{font-size:24px;line-height:2.1}
+  .caption .meta{color:var(--mut);font-size:14px;margin:16px 0 24px}
+
+  .search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #2c5d52;background:#0b211c;color:var(--txt);font-size:16px;margin-bottom:12px;font-family:inherit}
+  .list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1}
+  .sura{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:14px 16px;border-radius:14px;cursor:pointer;border:1px solid transparent}
+  .sura.on{border-color:var(--gold)}
+  .sura .n{color:var(--mut);font-size:13px}
+  .bar{position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:flex;align-items:center;gap:12px}
+  .bar .play{width:60px;height:60px;font-size:24px;margin:0}
+  .bar .t{flex:1;font-size:15px}
+  .bar .t small{display:block;color:var(--mut);font-size:12px}
+  .offline{position:sticky;top:0;width:100%;z-index:5;background:#7a5a1c;color:#fff;text-align:center;font-size:13px;padding:4px}
+</style>
+</head>
+<body>
+<div class="offline hidden" id="offline">بدون إنترنت — الأذكار تعمل، القرآن يحتاج اتصالاً</div>
+<div class="wrap">
+
+  <!-- الرئيسية: ذكر الوقت أولاً (الخطة 1) + الاختيارات (الخطة 2) -->
+  <section id="home" class="screen">
+    <div class="logo">
+      <img src="logo.svg" alt="لمسة" class="wordmark">
+      <p>لمسة واحدة.. ويبدأ الذكر</p>
+    </div>
+
+    <div class="now">
+      <div class="lbl" id="nowLbl"></div>
+      <h2 id="nowTitle"></h2>
+      <button class="play" id="nowPlay" aria-label="تشغيل">▶</button>
+    </div>
+
+    <div class="sub">أو اختر:</div>
+    <div class="grid">
+      <button class="btn" data-go="morning"><span class="ic">🌅</span>أذكار الصباح</button>
+      <button class="btn" data-go="evening"><span class="ic">🌙</span>أذكار المساء</button>
+      <button class="btn" data-go="random"><span class="ic">📿</span>أذكار وأدعية</button>
+      <button class="btn" data-go="quran"><span class="ic">📖</span>القرآن الكريم</button>
+    </div>
+
+    <button class="cont hidden" id="cont">⏯ <span>متابعة <b id="contName"></b> <small id="contTime"></small></span></button>
+
+    <div class="install hidden" id="install">
+      <span>📲</span>
+      <span id="installTxt">ثبّت «لمسة» على هاتفك ليعمل حتى بدون إنترنت</span>
+      <button class="go hidden" id="installGo">تثبيت</button>
+      <button class="x" id="installX" aria-label="إغلاق">✕</button>
+    </div>
+  </section>
+
+  <!-- مشغّل الأذكار -->
+  <section id="dhikr" class="screen hidden">
+    <div class="top"><button class="back" data-back>→ رجوع</button><h2 id="dTitle"></h2></div>
+    <div class="caption">
+      <div class="ar" id="dText"></div>
+      <div class="meta" id="dMeta"></div>
+      <button class="play" id="dPlay">▶</button>
+    </div>
+  </section>
+
+  <!-- القرآن -->
+  <section id="quran" class="screen hidden">
+    <div class="top"><button class="back" data-back>→ رجوع</button><h2>القرآن الكريم</h2></div>
+    <input class="search" id="q" placeholder="ابحث عن سورة…">
+    <div class="list" id="suras"></div>
+    <div class="bar"><button class="play" id="qPlay">▶</button><div class="t" id="qNow">اختر سورة</div></div>
+  </section>
+</div>
+
+<audio id="player" preload="none"></audio>
+
+<script src="content.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

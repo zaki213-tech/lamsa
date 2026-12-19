@@ -1,0 +1,6 @@
+# Netlify: set "Base directory" to dhikr-app when connecting the repo.
+# No build step: the site is plain static files in public/.
+# Headers live in public/_headers (shared with Cloudflare Pages).
+[build]
+  publish = "public"
+  command = ""

@@ -1,0 +1,37 @@
+# Read by BOTH Netlify and Cloudflare Pages (same format). No GitHub Pages needed.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' https://*.mp3quran.net; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; frame-ancestors 'none'
+
+# The service worker and page must always be re-checked, so updates reach phones fast.
+/sw.js
+  Cache-Control: no-cache
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/app.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+
+/*.png
+  Cache-Control: public, max-age=604800
+
+/content.js
+  Cache-Control: no-cache
+
+# Adhkar recordings: list.json says which exist; mp3 URLs carry ?v=<hash>, so they can be cached long.
+/audio/list.json
+  Cache-Control: no-cache
+
+/audio/*.mp3
+  Cache-Control: public, max-age=31536000, immutable

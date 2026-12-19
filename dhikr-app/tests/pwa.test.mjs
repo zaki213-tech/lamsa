@@ -1,0 +1,251 @@
+// End-to-end tests for the PWA. Run: npm test
+// Needs Playwright + Chromium (npm install && npx playwright install chromium).
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+import { createServer } from "../scripts/serve.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const server = createServer().listen(0);
+const URL0 = `http://localhost:${server.address().port}/`;
+
+let passed = 0, failed = 0;
+async function test(name, fn) {
+  try { await fn(); passed++; console.log("  ✓", name); }
+  catch (e) { failed++; console.log("  ✗", name, "\n    ", e.message.split("\n")[0]); }
+}
+
+const browser = await chromium.launch();
+async function newPage(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, ...opts });
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", e => page.errors.push(e.message));
+  page.on("console", m => m.type() === "error" && page.errors.push(m.text()));
+  // Quran audio is external: intercept it so tests don't need the internet.
+  page.quranRequests = [];
+  await ctx.route("https://*.mp3quran.net/**", r => { page.quranRequests.push(r.request().url()); r.fulfill({ status: 200, contentType: "audio/mpeg", body: "" }); });
+  await page.addInitScript(() => {
+    window.__csp = [];
+    document.addEventListener("securitypolicyviolation", e => window.__csp.push(e.violatedDirective + " " + e.blockedURI));
+  });
+  return { ctx, page };
+}
+
+console.log("dhikr-app PWA tests\n");
+
+await test("hosting headers from _headers are applied", async () => {
+  const sw = await fetch(URL0 + "sw.js");
+  assert.equal(sw.headers.get("cache-control"), "no-cache");
+  const man = await fetch(URL0 + "manifest.webmanifest");
+  assert.match(man.headers.get("content-type"), /manifest\+json/);
+  const home = await fetch(URL0);
+  assert.match(home.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal((await fetch(URL0 + "_headers")).status, 404);
+});
+
+await test("manifest is installable and every icon exists", async () => {
+  const m = await (await fetch(URL0 + "manifest.webmanifest")).json();
+  for (const k of ["name", "short_name", "start_url", "display", "icons"]) assert.ok(m[k], "missing " + k);
+  assert.equal(m.display, "standalone");
+  assert.ok(m.icons.some(i => i.sizes === "512x512" && i.purpose === "maskable"));
+  for (const i of m.icons) assert.equal((await fetch(URL0 + i.src)).status, 200, i.src);
+});
+
+await test("home loads with no JS errors and no CSP violations", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  assert.ok(await page.textContent("#nowTitle"));
+  assert.deepEqual(page.errors, []);
+  assert.deepEqual(await page.evaluate(() => window.__csp), []);
+  await ctx.close();
+});
+
+for (const [hour, title] of [[7, "أذكار الصباح"], [17, "أذكار المساء"], [1, "أذكار وأدعية"]]) {
+  await test(`time-based dhikr at ${hour}:00 → ${title}`, async () => {
+    const { ctx, page } = await newPage();
+    await page.clock.setFixedTime(new Date(2026, 0, 10, hour, 0));
+    await page.goto(URL0);
+    assert.equal(await page.textContent("#nowTitle"), title);
+    await page.click("#nowPlay");
+    assert.equal(await page.textContent("#dTitle"), title);
+    assert.ok((await page.textContent("#dText")).length > 5);
+    await ctx.close();
+  });
+}
+
+await test("each dhikr button opens its list, back returns home", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  for (const g of ["morning", "evening", "random"]) {
+    await page.click(`[data-go=${g}]`);
+    assert.ok(await page.isVisible("#dhikr"));
+    assert.match(await page.textContent("#dMeta"), /من/);
+    await page.click("#dhikr [data-back]");
+    assert.ok(await page.isVisible("#home"));
+  }
+  await ctx.close();
+});
+
+await test("Quran: 114 surahs, search, plays the right file, remembers it", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.click("[data-go=quran]");
+  assert.equal(await page.locator(".sura").count(), 114);
+  await page.fill("#q", "الكهف");
+  assert.equal(await page.locator(".sura").count(), 1);
+  await page.click(".sura");
+  assert.equal(await page.evaluate(() => document.querySelector("#player").src), "https://server8.mp3quran.net/afs/018.mp3");
+  assert.equal((await page.evaluate(() => JSON.parse(localStorage.last))).sura, 18);
+  await page.click("#quran [data-back]");
+  assert.ok(await page.isVisible("#cont"));
+  assert.match(await page.textContent("#cont"), /الكهف/);
+  assert.deepEqual(await page.evaluate(() => window.__csp), []);
+  await ctx.close();
+});
+
+await test("service worker installs and the app works fully offline", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "SW not controlling page");
+  await ctx.setOffline(true);
+  await page.reload();
+  assert.ok(await page.isVisible("#offline"), "offline banner not shown");
+  await page.click("[data-go=morning]");
+  assert.ok((await page.textContent("#dText")).length > 5);
+  // A URL with a query string (e.g. a future NFC link) must also open offline.
+  await page.goto(URL0 + "?src=nfc");
+  assert.ok(await page.textContent("#nowTitle"));
+  assert.deepEqual(page.errors.filter(e => !/ERR_INTERNET_DISCONNECTED/.test(e)), []);
+  await ctx.close();
+});
+
+await test("Chrome reports the app as installable", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const cdp = await ctx.newCDPSession(page);
+  const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+  assert.deepEqual(installabilityErrors, []);
+  await ctx.close();
+});
+
+await test("install hint shows on the 2nd visit (iPhone)", async () => {
+  const { ctx, page } = await newPage({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1" });
+  await page.goto(URL0);
+  assert.ok(await page.isHidden("#install"));
+  await page.reload();
+  assert.ok(await page.isVisible("#install"));
+  await page.click("#installX");
+  await page.reload();
+  assert.ok(await page.isHidden("#install"), "should stay hidden after dismiss");
+  await ctx.close();
+});
+
+/* ---------- Adhkar audio ---------- */
+// A throwaway copy of the app with 2 fake "recordings" (tones padded with silence), run through the real pipeline.
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "dhikr-test-"));
+fs.cpSync(path.join(APP, "public"), path.join(TMP, "public"), { recursive: true });
+fs.rmSync(path.join(TMP, "public/audio"), { recursive: true, force: true });
+fs.mkdirSync(path.join(TMP, "recordings"));
+const tone = (file, sec) => execFileSync("ffmpeg", ["-loglevel", "error", "-f", "lavfi", "-i", `sine=f=440:d=${sec}`,
+  "-af", "adelay=1000,apad=pad_dur=1", "-ac", "2", path.join(TMP, "recordings", file)]);
+tone("d01.wav", 1.5);   // 1 s silence + 1.5 s voice + 1 s silence
+tone("d04.m4a", 0.8);   // d04 must be said 3 times
+tone("zz99.wav", 0.5);  // not an id: must be ignored
+const prep = execFileSync("node", [path.join(APP, "scripts/prepare-audio.mjs")], { env: { ...process.env, DHIKR_ROOT: TMP } }).toString();
+const list = JSON.parse(fs.readFileSync(path.join(TMP, "public/audio/list.json")));
+// d05 is listed but its file is missing: the app must fall back to the phone voice.
+fs.writeFileSync(path.join(TMP, "public/audio/list.json"), JSON.stringify({ files: [...list.files, { id: "d05", v: "gone" }] }));
+const audioServer = createServer(path.join(TMP, "public")).listen(0);
+const AU = `http://localhost:${audioServer.address().port}/`;
+
+await test("recordings: trimmed, levelled, mono 64k MP3, listed with version", async () => {
+  assert.deepEqual(list.files.map(f => f.id), ["d01", "d04"]);
+  const d01 = list.files[0];
+  assert.ok(d01.sec > 1.3 && d01.sec < 2.2, `silence not trimmed: ${d01.sec}s`);
+  assert.match(d01.v, /^[0-9a-f]{8}$/);
+  const info = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=channels,bit_rate", "-of", "csv=p=0",
+    path.join(TMP, "public/audio/d01.mp3")]).toString().trim();
+  assert.equal(info, "1,64000");
+  assert.match(prep, /Ignored.*zz99/);
+});
+
+await test("dhikr with a recording plays the MP3, then the next one uses phone voice", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(AU);
+  await page.waitForFunction(() => audioReady.has("d01"));
+  await page.click("[data-go=morning]");
+  await page.waitForFunction(() => !document.querySelector("#player").paused && document.querySelector("#player").src.includes("d01.mp3?v="), null, { timeout: 5000 });
+  const d02 = await page.evaluate(() => ADHKAR.morning[1].text);
+  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, d02, { timeout: 8000 });
+  assert.ok(await page.evaluate(() => usingTTS), "d02 has no recording: should use phone voice");
+  assert.deepEqual(await page.evaluate(() => window.__csp), []);
+  await ctx.close();
+});
+
+await test("repeat count replays the recording n times; missing file falls back to phone voice", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(AU);
+  await page.waitForFunction(() => audioReady.has("d04"));
+  await page.click("[data-go=morning]");
+  await page.evaluate(() => {
+    window.__plays = 0; document.querySelector("#player").addEventListener("playing", () => window.__plays++);
+    qi = 3; rep = 0; render(); sayCurrent();           // d04, n = 3
+  });
+  assert.match(await page.textContent("#dMeta"), /1 \/ 3/);
+  const d05 = await page.evaluate(() => ADHKAR.morning[4].text);
+  await page.waitForFunction(t => document.querySelector("#dText").textContent === t, d05, { timeout: 10000 });
+  assert.equal(await page.evaluate(() => window.__plays), 3);
+  await page.waitForFunction(() => !audioReady.has("d05") && usingTTS, null, { timeout: 5000 });
+  await ctx.close();
+});
+
+await test("pause keeps the position; play continues from there", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(AU);
+  await page.waitForFunction(() => audioReady.has("d01"));
+  await page.click("[data-go=morning]");
+  await page.waitForFunction(() => document.querySelector("#player").currentTime > 0.5, null, { timeout: 5000 });
+  await page.click("#dPlay");
+  const t = await page.evaluate(() => document.querySelector("#player").currentTime);
+  assert.ok(await page.evaluate(() => document.querySelector("#player").paused));
+  await page.waitForTimeout(400);
+  await page.click("#dPlay");
+  await page.waitForFunction(() => !document.querySelector("#player").paused);
+  assert.ok(await page.evaluate(() => document.querySelector("#player").currentTime) >= t - 0.05, "restarted from 0 instead of resuming");
+  await ctx.close();
+});
+
+await test("recordings are saved on the phone and play offline (with seeking)", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(AU);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(async () => (await (await caches.open("dhikr-audio")).keys()).length === 3, null, { timeout: 8000, polling: 300 });
+  await page.reload();
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.click("[data-go=morning]");
+  await page.waitForFunction(() => !document.querySelector("#player").paused && document.querySelector("#player").src.includes("d01.mp3"), null, { timeout: 5000 });
+  const r = await page.evaluate(async () => {
+    const res = await fetch(audioUrl("d01"), { headers: { Range: "bytes=100-199" } });
+    return [res.status, (await res.arrayBuffer()).byteLength, res.headers.get("content-range")];
+  });
+  assert.equal(r[0], 206); assert.equal(r[1], 100); assert.match(r[2], /^bytes 100-199\//);
+  await ctx.close();
+});
+
+audioServer.close();
+fs.rmSync(TMP, { recursive: true, force: true });
+
+await browser.close();
+server.close();
+console.log(`\n${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

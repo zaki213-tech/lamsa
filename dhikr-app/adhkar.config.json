@@ -1,0 +1,17 @@
+{
+  "_help": "Which adhkar the app uses. Items are \"category:item\" from the source dataset (see adhkar.json there); \"1:*\" = the whole category. After editing run: npm run adhkar",
+  "source": {
+    "repo": "rn0x/adhkar-json",
+    "commit": "93dc3fc489e4291da8816265920b3cb7e2c3b569",
+    "book": "حصن المسلم — سعيد بن علي بن وهف القحطاني",
+    "reader": "حمد الدريهم"
+  },
+  "lists": {
+    "morning": { "title": "أذكار الصباح", "items": ["1:*"], "skipWhen": "evening" },
+    "evening": { "title": "أذكار المساء", "items": ["1:*"], "skipWhen": "morning" },
+    "random": {
+      "title": "أذكار وأدعية",
+      "items": ["95:1", "8:1", "8:2", "9:1", "41:1", "34:2", "35:1", "35:2", "35:3", "70:1", "1:22", "1:24"]
+    }
+  }
+}

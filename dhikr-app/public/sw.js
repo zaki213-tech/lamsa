@@ -1,0 +1,91 @@
+// Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
+// غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
+// (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
+const CACHE = "dhikr-v5";
+const AUDIO_CACHE = "dhikr-audio";
+const SHELL = [
+  "./",
+  "./index.html",
+  "./content.js",
+  "./app.js",
+  "./logo.svg",
+  "./manifest.webmanifest",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png"
+];
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+// المشغّل يطلب أجزاء من الملف (Range) عند التقديم/الاستئناف؛ نجيبه من الملف المحفوظ.
+async function rangeResponse(full, rangeHeader) {
+  const buf = await full.arrayBuffer();
+  const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
+  let start = m && m[1] ? +m[1] : 0;
+  let end = m && m[2] ? +m[2] : buf.byteLength - 1;
+  if (m && !m[1] && m[2]) { start = buf.byteLength - +m[2]; end = buf.byteLength - 1; }
+  end = Math.min(end, buf.byteLength - 1);
+  return new Response(buf.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": full.headers.get("Content-Type") || "audio/mpeg",
+      "Content-Range": `bytes ${start}-${end}/${buf.byteLength}`,
+      "Content-Length": String(end - start + 1),
+      "Accept-Ranges": "bytes"
+    }
+  });
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  const url = new URL(req.url);
+  // صوت القرآن (موقع خارجي) يمر مباشرة للإنترنت
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+
+  // قائمة التسجيلات: app.js يجلبها ويحفظها بنفسه
+  if (url.pathname.endsWith("/audio/list.json")) return;
+
+  // تسجيلات الأذكار: من الهاتف إن كانت محفوظة، وإلا من الإنترنت
+  if (url.pathname.endsWith(".mp3")) {
+    e.respondWith(
+      caches.match(req.url, { cacheName: AUDIO_CACHE }).then(hit => {
+        if (!hit) return fetch(req);
+        const range = req.headers.get("range");
+        return range ? rangeResponse(hit, range) : hit;
+      })
+    );
+    return;
+  }
+
+  // الصفحة: من الإنترنت إن وُجد (للحصول على آخر نسخة)، وإلا من الذاكرة
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req)
+        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); return res; })
+        .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  // باقي الملفات: من الذاكرة أولاً مع تحديث في الخلفية
+  e.respondWith(
+    caches.match(req).then(hit => {
+      const net = fetch(req).then(res => {
+        if (res.status === 200) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+        return res;
+      }).catch(() => hit || Response.error());
+      return hit || net;
+    })
+  );
+});

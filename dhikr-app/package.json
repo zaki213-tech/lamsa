@@ -1,0 +1,19 @@
+{
+  "name": "dhikr-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PWA: adhkar and Quran, opened by an NFC tag",
+  "scripts": {
+    "dev": "node scripts/serve.mjs 8080",
+    "test": "node tests/pwa.test.mjs",
+    "adhkar": "node scripts/fetch-adhkar.mjs && node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
+    "audio": "node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
+    "audio:sheet": "node scripts/recording-sheet.mjs",
+    "deploy:cloudflare": "npx wrangler pages deploy public --project-name dhikr-app",
+    "deploy:netlify": "npx netlify-cli deploy --dir public --prod"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}
