@@ -307,6 +307,29 @@ await test("recordings are saved on the phone and play offline (with seeking)", 
   await ctx.close();
 });
 
+await test("language: Arabic / Français / English", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.click("#langBtn");
+  await page.click("#langs [data-lang=fr]");
+  assert.equal(await page.getAttribute("html", "lang"), "fr");
+  assert.equal(await page.getAttribute("html", "dir"), "ltr");
+  assert.equal(await page.textContent("[data-go=morning] b"), "Adhkar du matin");
+  assert.equal(await page.textContent("#langCode"), "FR");
+  await page.reload();
+  assert.equal(await page.getAttribute("html", "dir"), "ltr");
+  await page.click("[data-go=quran]");
+  assert.match(await page.textContent("#suras .sura"), /Al-Fatiha/i);
+  await page.fill("#q", "ya-s");
+  assert.match(await page.textContent("#suras"), /Ya-?Sin/i);
+  await page.click("#quran .back");
+  await page.click("#langBtn"); await page.click("#langs [data-lang=en]");
+  assert.match(await page.textContent("#pNext"), /^(Fajr|Dhuhr|Asr|Maghrib|Isha) · \d\d:\d\d$/);
+  await page.click("#langBtn"); await page.click("#langs [data-lang=ar]");
+  assert.equal(await page.getAttribute("html", "dir"), "rtl");
+  await ctx.close();
+});
+
 audioServer.close();
 fs.rmSync(TMP, { recursive: true, force: true });
 

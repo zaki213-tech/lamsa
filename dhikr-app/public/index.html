@@ -154,6 +154,17 @@
   .sheet .loc{display:flex;align-items:center;gap:8px;color:var(--brand);font-weight:700}
   .sheet .cities button.on{border-color:var(--gold);background:var(--badge)}
 
+  /* ===== اللغة ===== */
+  .langb{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px;font-weight:700}
+  .langb svg.i{width:18px;height:18px;color:var(--gold)}
+  .langs{display:flex;flex-direction:column;gap:8px}
+  .langs button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:16px;text-align:start}
+  .langs button b{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--badge);color:var(--badgeIc);font-size:14px}
+  .langs button.on{border-color:var(--gold)}
+  /* في الفرنسية والإنجليزية (من اليسار لليمين) تنقلب الأسهم، ويبقى نص الذكر بالعربية من اليمين */
+  [dir=ltr] .back svg.i,[dir=ltr] .step svg.i{transform:scaleX(-1)}
+  [dir=ltr] .caption .ar,[dir=ltr] .note bdi{direction:rtl}
+
   .offline{position:sticky;top:0;width:100%;z-index:5;background:#8a6420;color:#fff;text-align:center;font-size:13px;padding:5px}
 
   @keyframes enter{from{opacity:0;transform:translateY(10px)}}
@@ -187,10 +198,11 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M10.5 9v6l4.5-3z"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></symbol>
   <symbol id="i-mosque" viewBox="0 0 120 70"><path fill="currentColor" stroke="none" d="M0 70V52h8V30l3-6 3 6v22h10V44c0-12 14-18 18-28 4 10 18 16 18 28v8h4V36c0-9 9-14 12-21 3 7 12 12 12 21v16h10V30l3-6 3 6v22h8v18z"/></symbol>
 </svg>
 
-<div class="offline hidden" id="offline">بدون إنترنت — الأذكار تعمل، القرآن يحتاج اتصالاً</div>
+<div class="offline hidden" id="offline" data-t="offline">بدون إنترنت — الأذكار تعمل، القرآن يحتاج اتصالاً</div>
 <div class="wrap">
 
   <!-- ===== الرئيسية ===== -->
@@ -200,6 +212,7 @@
         <h1 class="h" id="greet">السلام عليكم</h1>
         <div class="date" id="today"></div>
       </div>
+      <button class="langb" id="langBtn" data-t-aria="language" aria-label="اللغة"><svg class="i"><use href="#i-globe"/></svg><span id="langCode">ع</span></button>
       <div class="mark" role="img" aria-label="لمسة"></div>
     </header>
 
@@ -210,43 +223,43 @@
         <h2 class="h" id="nowTitle"></h2>
         <div class="cnt" id="nowCnt"></div>
       </div>
-      <button class="play" id="nowPlay" aria-label="تشغيل"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="play" id="nowPlay" data-t-aria="play" aria-label="تشغيل"><svg class="i"><use href="#i-play"/></svg></button>
     </div>
 
     <div class="card" id="prayer">
       <div class="ptop">
-        <div class="nx"><small>الصلاة القادمة</small><b class="h" id="pNext"></b></div>
+        <div class="nx"><small data-t="nextPrayer">الصلاة القادمة</small><b class="h" id="pNext"></b></div>
         <div class="left" id="pLeft"></div>
       </div>
       <div class="prow" id="pRow"></div>
       <div style="margin-top:10px"><button class="chip" id="pCity"><svg class="i"><use href="#i-pin"/></svg><span id="pCityName"></span></button></div>
     </div>
 
-    <div class="sec"><h3 class="h">اختر</h3></div>
+    <div class="sec"><h3 class="h" data-t="choose">اختر</h3></div>
     <div class="grid">
-      <button class="btn" data-go="morning"><span class="ic"><svg class="i"><use href="#i-dawn"/></svg></span><b>أذكار الصباح</b><small data-count="morning"></small></button>
-      <button class="btn" data-go="evening"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><b>أذكار المساء</b><small data-count="evening"></small></button>
-      <button class="btn" data-go="random"><span class="ic"><svg class="i"><use href="#i-beads"/></svg></span><b>أذكار وأدعية</b><small data-count="random"></small></button>
-      <button class="btn" data-go="quran"><span class="ic"><svg class="i"><use href="#i-book"/></svg></span><b>القرآن الكريم</b><small>114 سورة</small></button>
+      <button class="btn" data-go="morning"><span class="ic"><svg class="i"><use href="#i-dawn"/></svg></span><b data-t="title_morning">أذكار الصباح</b><small data-count="morning"></small></button>
+      <button class="btn" data-go="evening"><span class="ic"><svg class="i"><use href="#i-moon"/></svg></span><b data-t="title_evening">أذكار المساء</b><small data-count="evening"></small></button>
+      <button class="btn" data-go="random"><span class="ic"><svg class="i"><use href="#i-beads"/></svg></span><b data-t="title_random">أذكار وأدعية</b><small data-count="random"></small></button>
+      <button class="btn" data-go="quran"><span class="ic"><svg class="i"><use href="#i-book"/></svg></span><b data-t="quran">القرآن الكريم</b><small data-t="suras">114 سورة</small></button>
     </div>
 
-    <button class="cont hidden" id="cont"><span class="ic"><svg class="i"><use href="#i-resume"/></svg></span><span>متابعة <b id="contName"></b><br><small id="contTime"></small></span></button>
+    <button class="cont hidden" id="cont"><span class="ic"><svg class="i"><use href="#i-resume"/></svg></span><span><span data-t="cont">متابعة</span> <b id="contName"></b><br><small id="contTime"></small></span></button>
 
     <div class="card stats" id="stats">
-      <div class="sec" style="margin-top:0"><h3 class="h">إحصائياتي</h3><span class="chip">آخر 7 أيام</span></div>
+      <div class="sec" style="margin-top:0"><h3 class="h" data-t="stats">إحصائياتي</h3><span class="chip" data-t="last7">آخر 7 أيام</span></div>
       <div class="nums">
-        <div class="n"><b id="sToday">0</b><small>ذكر اليوم</small></div>
-        <div class="n"><b id="sQuran">0</b><small>دقيقة قرآن اليوم</small></div>
-        <div class="n"><b id="sStreak">0</b><small>أيام متتالية</small></div>
+        <div class="n"><b id="sToday">0</b><small data-t="sToday">ذكر اليوم</small></div>
+        <div class="n"><b id="sQuran">0</b><small data-t="sQuran">دقيقة قرآن اليوم</small></div>
+        <div class="n"><b id="sStreak">0</b><small data-t="sStreak">أيام متتالية</small></div>
       </div>
       <div class="bars" id="sBars"></div>
     </div>
 
     <div class="install hidden" id="install">
       <svg class="i"><use href="#i-install"/></svg>
-      <span id="installTxt">ثبّت «لمسة» على هاتفك ليعمل حتى بدون إنترنت</span>
-      <button class="go hidden" id="installGo">تثبيت</button>
-      <button class="x" id="installX" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button>
+      <span id="installTxt" data-t="install">ثبّت «لمسة» على هاتفك ليعمل حتى بدون إنترنت</span>
+      <button class="go hidden" id="installGo" data-t="installBtn">تثبيت</button>
+      <button class="x" id="installX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button>
     </div>
   </section>
 
@@ -255,33 +268,45 @@
     <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h" id="dTitle"></h2></div>
     <div class="prog"><i id="dProg"></i></div>
     <div class="caption">
-      <div class="ar" id="dText"></div>
+      <div class="ar" id="dText" lang="ar" dir="rtl"></div>
       <div class="note hidden" id="dNote"></div>
       <div class="meta" id="dMeta"></div>
     </div>
     <div class="ctrl">
-      <button class="step" id="dPrev" aria-label="الذكر السابق"><svg class="i"><use href="#i-prev"/></svg></button>
-      <button class="play" id="dPlay" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button>
-      <button class="step" id="dNext" aria-label="الذكر التالي"><svg class="i"><use href="#i-next"/></svg></button>
+      <button class="step" id="dPrev" data-t-aria="prev" aria-label="الذكر السابق"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="play" id="dPlay" data-t-aria="playPause" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button>
+      <button class="step" id="dNext" data-t-aria="next" aria-label="الذكر التالي"><svg class="i"><use href="#i-next"/></svg></button>
     </div>
     <p class="credits" id="credits"></p>
   </section>
 
   <!-- ===== القرآن ===== -->
   <section id="quran" class="screen hidden">
-    <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h">القرآن الكريم</h2></div>
-    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="ابحث عن سورة…"></label>
+    <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h" data-t="quran">القرآن الكريم</h2></div>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" data-t-ph="search" placeholder="ابحث عن سورة…"></label>
     <div class="list" id="suras"></div>
-    <div class="bar"><button class="play" id="qPlay" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button><div class="t" id="qNow">اختر سورة</div></div>
+    <div class="bar"><button class="play" id="qPlay" data-t-aria="playPause" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button><div class="t" id="qNow" data-t="chooseSura">اختر سورة</div></div>
   </section>
 </div>
 
 <!-- اختيار المدينة لمواقيت الصلاة -->
 <div class="sheet hidden" id="citySheet">
   <div class="box">
-    <div class="top" style="margin:0"><h2 class="h">اختر مدينتك</h2><button class="back" id="cityX" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
-    <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg>استعمل موقعي الحالي</button>
+    <div class="top" style="margin:0"><h2 class="h" data-t="chooseCity">اختر مدينتك</h2><button class="back" id="cityX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg><span id="cityLocTxt" data-t="useLocation">استعمل موقعي الحالي</span></button>
     <div class="cities" id="cities"></div>
+  </div>
+</div>
+
+<!-- اختيار اللغة -->
+<div class="sheet hidden" id="langSheet">
+  <div class="box">
+    <div class="top" style="margin:0"><h2 class="h" data-t="language">اللغة</h2><button class="back" id="langX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <div class="langs" id="langs">
+      <button data-lang="ar" lang="ar"><b>ع</b>العربية</button>
+      <button data-lang="fr" lang="fr"><b>FR</b>Français</button>
+      <button data-lang="en" lang="en"><b>EN</b>English</button>
+    </div>
   </div>
 </div>
 
@@ -289,6 +314,7 @@
 
 <script src="content.js" defer></script>
 <script src="prayer.js" defer></script>
+<script src="i18n.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

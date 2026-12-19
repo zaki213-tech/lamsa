@@ -2,7 +2,7 @@
 const APP_NAME = "لمسة";
 // القارئ: مشاري العفاسي (mp3quran.net). لتغيير القارئ غيّر الرابط فقط.
 const QURAN_SERVER = "https://server8.mp3quran.net/afs/";
-const RECITER = "مشاري العفاسي";
+const RECITER = () => t("reciter");
 
 // المحتوى (الأذكار) في content.js
 
@@ -21,18 +21,22 @@ function timeMode(){
   if (h >= 15 && h < 21) return "evening";
   return "random";
 }
-const NOW_LBL = {morning:"حان وقت", evening:"حان وقت", random:"في أي وقت"};
+const NOW_LBL = {morning:"timeFor", evening:"timeFor", random:"anyTime"};
+const title = m => t("title_" + m);
+const LAT = () => I18N.lang !== "ar";   // الفرنسية والإنجليزية: أسماء بالحروف اللاتينية
+const suraName = i => LAT() ? I18N.SURA_LATIN[i-1] : SURAS[i-1];
+const suraLabel = i => t("sura", {s: suraName(i)});
 function renderNow(){
   const m = timeMode(), now = new Date(), h = now.getHours();
-  $("#nowLbl").textContent = NOW_LBL[m];
-  $("#nowTitle").textContent = TITLES[m];
-  $("#nowCnt").textContent = `${ADHKAR[m].length} ذكراً · بصوت ${self.CREDITS ? CREDITS.reader : ""}`;
-  $("#greet").textContent = h >= 4 && h < 12 ? "صباح الخير" : h >= 12 && h < 18 ? "مساء الخير" : "السلام عليكم";
-  const day = new Intl.DateTimeFormat("ar-DZ", {weekday:"long", day:"numeric", month:"long"}).format(now);
+  $("#nowLbl").textContent = t(NOW_LBL[m]);
+  $("#nowTitle").textContent = title(m);
+  $("#nowCnt").textContent = `${t("count", {n: ADHKAR[m].length})} · ${t("byReader", {r: LAT() ? "Hamad Al-Duraihem" : (self.CREDITS ? CREDITS.reader : "")})}`;
+  $("#greet").textContent = t(h >= 4 && h < 12 ? "greetMorning" : h >= 12 && h < 18 ? "greetEvening" : "greetOther");
+  const day = new Intl.DateTimeFormat(I18N.locale(), {weekday:"long", day:"numeric", month:"long"}).format(now);
   let hijri = "";
-  try{ hijri = new Intl.DateTimeFormat("ar-u-ca-islamic-umalqura-nu-latn", {day:"numeric", month:"long", year:"numeric"}).format(now); }catch{}
+  try{ hijri = new Intl.DateTimeFormat(I18N.lang + "-u-ca-islamic-umalqura-nu-latn", {day:"numeric", month:"long", year:"numeric"}).format(now); }catch{}
   $("#today").textContent = [day, hijri].filter(Boolean).join(" · ");
-  document.querySelectorAll("[data-count]").forEach(el => el.textContent = ADHKAR[el.dataset.count].length + " ذكراً");
+  document.querySelectorAll("[data-count]").forEach(el => el.textContent = t("count", {n: ADHKAR[el.dataset.count].length}));
 }
 
 /* ---- مواقيت الصلاة (تُحسب على الهاتف، انظر prayer.js) ---- */
@@ -48,23 +52,29 @@ function prayerState(now = new Date()){
     const tm = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     next = PRAYERS[0]; at = PrayerTimes.times(tm, c.lat, c.lng).fajr;
   }
-  return { c, today, next: next[0], name: next[1], at };
+  return { c, today, next: next[0], name: t(next[0]), at };
 }
 function renderPrayer(){
   if (!self.PrayerTimes) return;
   const s = prayerState();
-  $("#pCityName").textContent = s.c.name;
+  $("#pCityName").textContent = cityName(s.c);
   $("#pNext").textContent = `${s.name} · ${hm(s.at)}`;
   const left = Math.max(0, Math.floor((s.at - Date.now()) / 1000));
   $("#pLeft").textContent = `${two(Math.floor(left/3600))}:${two(Math.floor(left%3600/60))}:${two(left%60)}`;
   $("#pRow").innerHTML = PRAYERS.map(([k,n,ic]) =>
-    `<div class="pr${k===s.next?" next":""}"><svg class="i"><use href="#${ic}"/></svg><span>${n}</span><b>${hm(s.today[k])}</b></div>`).join("");
+    `<div class="pr${k===s.next?" next":""}"><svg class="i"><use href="#${ic}"/></svg><span>${t(k)}</span><b>${hm(s.today[k])}</b></div>`).join("");
 }
 setInterval(() => { if (!$("#home").classList.contains("hidden")) renderPrayer(); }, 1000);
 
+// اسم المدينة حسب اللغة (المدينة المحفوظة تُعرف بإحداثياتها)
+function cityName(c){
+  const i = PrayerTimes.CITIES.findIndex(x => x.lat === c.lat && x.lng === c.lng);
+  if (i < 0) return t("myLocation");
+  return LAT() ? I18N.CITY_LATIN[i] : PrayerTimes.CITIES[i].name;
+}
 function openCities(){
-  const cur = city().name;
-  $("#cities").innerHTML = PrayerTimes.CITIES.map((c,i) => `<button data-c="${i}" class="${c.name===cur?"on":""}">${c.name}</button>`).join("");
+  const cur = city();
+  $("#cities").innerHTML = PrayerTimes.CITIES.map((c,i) => `<button data-c="${i}" class="${c.lat===cur.lat&&c.lng===cur.lng?"on":""}">${cityName(c)}</button>`).join("");
   $("#citySheet").classList.remove("hidden");
 }
 const closeCities = () => $("#citySheet").classList.add("hidden");
@@ -77,11 +87,11 @@ $("#cities").onclick = e => {
 };
 $("#cityLoc").onclick = () => {
   if (!navigator.geolocation) return;
-  $("#cityLoc").lastChild.textContent = "جارٍ تحديد موقعك…";
+  $("#cityLocTxt").textContent = t("locating");
   navigator.geolocation.getCurrentPosition(p => {
     store.set("city", {name:"موقعي الحالي", lat:p.coords.latitude, lng:p.coords.longitude});
-    $("#cityLoc").lastChild.textContent = "استعمل موقعي الحالي"; closeCities(); renderPrayer();
-  }, () => { $("#cityLoc").lastChild.textContent = "تعذّر تحديد الموقع — اختر مدينتك"; }, {timeout:10000, maximumAge:3600000});
+    $("#cityLocTxt").textContent = t("useLocation"); closeCities(); renderPrayer();
+  }, () => { $("#cityLocTxt").textContent = t("locFailed"); }, {timeout:10000, maximumAge:3600000});
 };
 
 /* ---- إحصائياتي (تُحفظ على الهاتف فقط) ---- */
@@ -105,7 +115,7 @@ function renderStats(){
   $("#sStreak").textContent = streak;
   const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
   const vals = days.map(d => (st[dayKey(d)] || {d:0}).d), max = Math.max(10, ...vals);
-  const wd = new Intl.DateTimeFormat("ar-DZ", {weekday:"short"});
+  const wd = new Intl.DateTimeFormat(I18N.locale(), {weekday:"short"});
   $("#sBars").innerHTML = days.map((d, i) =>
     `<div class="bar7${i===6?" today":""}"><em>${vals[i]||""}</em><i style="height:${Math.round(vals[i]/max*80)+6}%;animation-delay:${i*.05}s"></i>${wd.format(d)}</div>`).join("");
 }
@@ -154,16 +164,16 @@ function openDhikr(m){
   stopAll();
   dMode = m;
   queue = m==="random" ? shuffle(ADHKAR.random) : ADHKAR[m].slice();
-  qi = 0; rep = 0; $("#dTitle").textContent = TITLES[m]; show("dhikr"); render(); start();
+  qi = 0; rep = 0; $("#dTitle").textContent = title(m); show("dhikr"); render(); start();
 }
 function render(){
   const d = queue[qi];
   $("#dText").textContent = d.text;
-  $("#dNote").textContent = d.note ? "في المساء: " + d.note : "";
+  $("#dNote").replaceChildren(...(d.note ? [t("evening") + " ", Object.assign(document.createElement("bdi"), {lang:"ar", textContent:d.note})] : []));
   $("#dNote").classList.toggle("hidden", !d.note);
   $("#dProg").style.width = ((qi + (rep + 1) / d.n) / queue.length * 100) + "%";
-  const t = $("#dText"); t.style.animation = "none"; t.offsetWidth; t.style.animation = "";   // حركة ظهور النص
-  $("#dMeta").textContent = [d.n>1 ? `التكرار ${rep+1} / ${d.n}` : "", `${qi+1} من ${queue.length}`].filter(Boolean).join(" · ");
+  const tx = $("#dText"); tx.style.animation = "none"; tx.offsetWidth; tx.style.animation = "";   // حركة ظهور النص
+  $("#dMeta").textContent = [d.n>1 ? t("repeat", {a: rep+1, b: d.n}) : "", t("of", {a: qi+1, b: queue.length})].filter(Boolean).join(" · ");
 }
 function next(){
   track("d", 1);   // ذكر اكتمل سماعه
@@ -211,17 +221,18 @@ function resumeDhikr(){
 $("#dPlay").onclick = () => playing ? pauseDhikr() : resumeDhikr();
 $("#dNext").onclick = skip;
 $("#dPrev").onclick = prev;
-if (self.CREDITS){
+function renderCredits(){
+  if (!self.CREDITS) return;
   const a = document.createElement("a");
   a.href = CREDITS.url; a.target = "_blank"; a.rel = "noopener";
-  a.textContent = `${CREDITS.book} · بصوت ${CREDITS.reader}`;
-  $("#credits").append("التسجيلات: ", a);
+  a.textContent = t("creditsBy", {book: CREDITS.book, reader: CREDITS.reader});
+  $("#credits").replaceChildren(t("credits") + " ", a);
 }
 
 function setDhikrMediaSession(){
   if (!("mediaSession" in navigator) || !dMode) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: TITLES[dMode], artist: APP_NAME, album: APP_NAME,
+    title: title(dMode), artist: APP_NAME, album: APP_NAME,
     artwork: [{src:"icon-512.png", sizes:"512x512", type:"image/png"}]
   });
   const ms = navigator.mediaSession;
@@ -235,8 +246,9 @@ function setDhikrMediaSession(){
 const pad = n => String(n).padStart(3,"0");
 const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 function drawSuras(f=""){
-  $("#suras").innerHTML = SURAS.map((s,i)=>({s,i:i+1})).filter(x=>x.s.includes(f))
-    .map(x=>`<div class="sura${x.i===curSura?' on':''}" data-i="${x.i}"><span>سورة ${x.s}</span><span class="n">${x.i}</span></div>`).join("");
+  const q = f.toLowerCase();
+  $("#suras").innerHTML = SURAS.map((s,i)=>({s,i:i+1})).filter(x=>x.s.includes(f) || I18N.SURA_LATIN[x.i-1].toLowerCase().includes(q))
+    .map(x=>`<div class="sura${x.i===curSura?' on':''}" data-i="${x.i}"><span>${suraLabel(x.i)}</span><span class="n">${x.i}</span></div>`).join("");
 }
 $("#q").oninput = e => drawSuras(e.target.value.trim());
 $("#suras").onclick = e => { const el = e.target.closest(".sura"); if (el) playSura(+el.dataset.i); };
@@ -249,7 +261,7 @@ function playSura(i, at=0){
   if (at) player.addEventListener("loadedmetadata", () => { player.currentTime = at; }, {once:true});
   player.play().catch(()=>{});
   playing = true; setIcons();
-  $("#qNow").innerHTML = `سورة ${SURAS[i-1]}<small>${RECITER}</small>`;
+  renderQNow();
   drawSuras($("#q").value.trim());
   setMediaSession(i);
   store.set("last", {sura:i, t:at});
@@ -275,7 +287,7 @@ player.addEventListener("pause", () => { if (curSura && isQuran()) store.set("la
 function setMediaSession(i){
   if (!("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: "سورة " + SURAS[i-1], artist: RECITER, album: APP_NAME,
+    title: suraLabel(i), artist: RECITER(), album: APP_NAME,
     artwork: [{src:"icon-512.png", sizes:"512x512", type:"image/png"}]
   });
   const ms = navigator.mediaSession;
@@ -288,8 +300,8 @@ function setMediaSession(i){
 function renderContinue(){
   const last = store.get("last");
   if (!last || !last.sura) return $("#cont").classList.add("hidden");
-  $("#contName").textContent = "سورة " + SURAS[last.sura-1];
-  $("#contTime").textContent = last.t > 5 ? "من " + fmt(last.t) : "";
+  $("#contName").textContent = suraLabel(last.sura);
+  $("#contTime").textContent = last.t > 5 ? t("from", {t: fmt(last.t)}) : "";
   $("#cont").classList.remove("hidden");
 }
 $("#cont").onclick = () => { const l = store.get("last"); drawSuras(); show("quran"); playSura(l.sura, l.t||0); };
@@ -310,7 +322,7 @@ const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 let deferred = null;
 function maybeShowInstall(){
   if (standalone || store.get("installDismissed") || visits < 2) return;
-  if (isIOS) $("#installTxt").innerHTML = "ثبّت «لمسة»: اضغط زر المشاركة <b>⎋</b> ثم «إضافة إلى الشاشة الرئيسية»";
+  if (isIOS) $("#installTxt").innerHTML = t("installIOS");
   else if (!deferred) return;
   else $("#installGo").classList.remove("hidden");
   $("#install").classList.remove("hidden");
@@ -325,5 +337,28 @@ addEventListener("online", net); addEventListener("offline", net); net();
 
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
 
-renderNow(); renderPrayer(); renderStats(); renderContinue(); maybeShowInstall(); loadAudioList();
+function renderQNow(){
+  if (!curSura) return void ($("#qNow").textContent = t("chooseSura"));
+  $("#qNow").replaceChildren(suraLabel(curSura), Object.assign(document.createElement("small"), {textContent: RECITER()}));
+}
+
+/* ---- اللغة: العربية / Français / English ---- */
+function renderLang(){
+  I18N.apply();
+  $("#langCode").textContent = I18N.T[I18N.lang]._short;
+  document.querySelectorAll("#langs [data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === I18N.lang));
+  renderNow(); renderPrayer(); renderStats(); renderContinue(); renderCredits(); renderQNow();
+  if (!$("#quran").classList.contains("hidden")) drawSuras($("#q").value.trim());
+  if (!$("#dhikr").classList.contains("hidden") && dMode){ $("#dTitle").textContent = title(dMode); render(); }
+  if (isIOS && !$("#install").classList.contains("hidden")) $("#installTxt").innerHTML = t("installIOS");
+}
+$("#langBtn").onclick = () => $("#langSheet").classList.remove("hidden");
+$("#langX").onclick = () => $("#langSheet").classList.add("hidden");
+$("#langSheet").onclick = e => { if (e.target.id === "langSheet") $("#langSheet").classList.add("hidden"); };
+$("#langs").onclick = e => {
+  const b = e.target.closest("[data-lang]"); if (!b) return;
+  I18N.set(b.dataset.lang); $("#langSheet").classList.add("hidden"); renderLang();
+};
+
+renderLang(); maybeShowInstall(); loadAudioList();
 speechSynthesis.getVoices();
