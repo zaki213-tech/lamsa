@@ -125,6 +125,8 @@
   .caption{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px 18px;box-shadow:var(--shadow)}
   .caption .ar{font:400 25px/2.05 "Amiri","Tajawal",serif;animation:fade .45s ease both}
   .caption .note{color:var(--gold);font-size:15px;line-height:1.8;margin-top:12px}
+  .caption .ref{display:inline-flex;align-items:center;gap:6px;align-self:center;color:var(--brand);font-size:14px;font-weight:700;margin-top:12px}
+  .caption .ref svg.i{width:16px;height:16px;color:var(--gold)}
   .caption .meta{display:inline-flex;align-self:center;gap:6px;background:var(--badge);color:var(--txt);border-radius:99px;padding:5px 14px;font-size:14px;margin-top:16px;font-variant-numeric:tabular-nums}
   .ctrl{display:flex;align-items:center;justify-content:center;gap:22px;margin:20px 0 4px}
   .step{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;box-shadow:var(--shadow)}
@@ -189,6 +191,7 @@
   .clock b{font:600 16px "El Messiri",sans-serif;color:var(--txt);font-variant-numeric:tabular-nums;direction:ltr}
   .clock svg.i{width:16px;height:16px}
   .sheet .loc.on{border-color:var(--gold);background:var(--card2)}
+  .sheet .loc.off{color:var(--mut);justify-content:center}
   /* القرآن: تبويبات البحث ونتائج الآيات */
   .tabs{display:flex;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:10px}
   .tabs button{flex:1;border:none;background:none;border-radius:10px;padding:9px 6px;font:700 14px "Tajawal",sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
@@ -206,6 +209,19 @@
   .ayah mark{background:color-mix(in srgb,var(--gold) 28%,transparent);color:inherit;border-radius:6px;padding:0 2px}
   .ayah .sep{color:var(--gold);margin:0 4px}
   .qcredit{color:var(--mut);font-size:11px;text-align:center;padding:4px 0 2px}
+
+  /* التنبيهات */
+  .pbot .bell{margin-inline-start:auto;padding:6px 8px}
+  .pbot .bell.on{color:var(--gold);border-color:var(--gold)}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;cursor:pointer}
+  .sw input{position:absolute;opacity:0;pointer-events:none}
+  .sw i{flex:none;width:44px;height:26px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+  .sw i::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  .sw input:checked+i{background:var(--brand)}
+  [dir=ltr] .sw input:checked+i::after{transform:translateX(18px)}
+  [dir=rtl] .sw input:checked+i::after{transform:translateX(-18px)}
+  .sw input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
+  #notifMsg:empty{display:none}
 </style>
 </head>
 <body>
@@ -220,6 +236,7 @@
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6.5v11L8 12z"/><path d="M7 6v12"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M8 6.5v11l8-5.5z"/><path d="M17 6v12"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
@@ -265,7 +282,7 @@
         <div class="lw"><small data-t="remaining">متبقٍ</small><div class="left" id="pLeft"></div></div>
       </div>
       <div class="prow" id="pRow"></div>
-      <div class="pbot"><button class="chip" id="pCity"><svg class="i"><use id="pCityIc" href="#i-pin"/></svg><span id="pCityName"></span></button><span class="clock"><svg class="i"><use href="#i-clock"/></svg><b id="clock"></b></span></div>
+      <div class="pbot"><button class="chip" id="pCity"><svg class="i"><use id="pCityIc" href="#i-pin"/></svg><span id="pCityName"></span></button><button class="chip bell" id="notifBtn" data-t-aria="notif" aria-label="التنبيهات"><svg class="i"><use href="#i-bell"/></svg></button><span class="clock"><svg class="i"><use href="#i-clock"/></svg><b id="clock"></b></span></div>
     </div>
 
     <div class="sec"><h3 class="h" data-t="choose">اختر</h3></div>
@@ -303,6 +320,7 @@
     <div class="caption">
       <div class="ar" id="dText" lang="ar" dir="rtl"></div>
       <div class="note hidden" id="dNote"></div>
+      <div class="ref hidden" id="dRef"></div>
       <div class="meta" id="dMeta"></div>
     </div>
     <div class="ctrl">
@@ -330,6 +348,19 @@
     <div class="top" style="margin:0"><h2 class="h" data-t="chooseCity">اختر مدينتك</h2><button class="back" id="cityX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
     <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg><span id="cityLocTxt" data-t="autoLoc">تحديد تلقائي بالموقع (GPS)</span></button>
     <div class="cities" id="cities"></div>
+  </div>
+</div>
+
+<!-- التنبيهات: وقت الصلاة وأذكار الصباح والمساء -->
+<div class="sheet hidden" id="notifSheet">
+  <div class="box">
+    <div class="top" style="margin:0"><h2 class="h" data-t="notifTitle">التنبيهات</h2><button class="back" id="notifX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <label class="sw"><span data-t="notifPrayers">عند دخول وقت كل صلاة</span><input type="checkbox" id="nPrayers" checked><i></i></label>
+    <label class="sw"><span data-t="notifAdhkar">أذكار الصباح والمساء</span><input type="checkbox" id="nAdhkar" checked><i></i></label>
+    <p class="hint" data-t="notifHint"></p>
+    <button class="loc" id="notifGo"><svg class="i"><use href="#i-bell"/></svg><span id="notifGoTxt" data-t="notifOn">تفعيل التنبيهات</span></button>
+    <p class="hint" id="notifMsg" aria-live="polite"></p>
+    <p class="qcredit" data-t="notifPrivacy"></p>
   </div>
 </div>
 

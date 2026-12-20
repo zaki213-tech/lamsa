@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { requireFfmpeg, encode, duration, writeList } from "./audio-lib.mjs";
+import { loadSahihain, findRef } from "./verify-hadith.mjs";
 
 const ROOT = process.env.DHIKR_ROOT ? path.resolve(process.env.DHIKR_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -84,6 +85,24 @@ async function main() {
     }
   }
 
+  // Hadith check: each dhikr with phrases in "verify" gets its Bukhari / Muslim number.
+  // A list marked sahihainOnly is only built if every dhikr in it is found in Bukhari or Muslim.
+  const refs = {};
+  if (cfg.hadith && cfg.verify) {
+    const hadith = await loadSahihain(ROOT, cfg.hadith);
+    console.log(`Hadith: ${cfg.hadith.repo}@${cfg.hadith.commit.slice(0, 7)} — ${hadith.length} hadith (${cfg.hadith.books.join(", ")})`);
+    for (const [ref, phrases] of Object.entries(cfg.verify)) {
+      const r = findRef(hadith, phrases);
+      if (r) refs[idOf(...ref.split(":"))] = r;
+    }
+  }
+  const missing = [];
+  for (const [key, list] of Object.entries(cfg.lists)) {
+    for (const x of lists[key]) if (refs[x.id]) x.ref = refs[x.id];
+    if (list.sahihainOnly) for (const x of lists[key]) if (!x.ref) missing.push(`${key}: ${x.id}`);
+  }
+  if (missing.length) throw new Error(`not found in Bukhari or Muslim (fix the phrase in "verify" or remove the dhikr):\n  ${missing.join("\n  ")}`);
+
   // Audio.
   const own = new Set(fs.existsSync(path.join(ROOT, "recordings")) ? fs.readdirSync(path.join(ROOT, "recordings")).map(f => path.parse(f).name) : []);
   const report = [];
@@ -110,13 +129,14 @@ self.ADHKAR = ${JSON.stringify(lists, null, 1)};
 self.TITLES = ${JSON.stringify(TITLES)};
 self.AUDIO_DIR = "audio/";
 self.CREDITS = ${JSON.stringify({ book: cfg.source.book, reader: cfg.source.reader, url: `https://github.com/${repo}` })};
+self.HADITH_SOURCE = ${JSON.stringify(cfg.hadith ? { name: "sunnah.com", url: `https://github.com/${cfg.hadith.repo}` } : null)};
 `;
   fs.writeFileSync(path.join(ROOT, "public", "content.js"), js);
 
   const { files } = writeList(OUT, new Set(unique.keys()));
   console.log(report.join("\n"));
   const mb = files.reduce((s, f) => s + f.kb, 0) / 1024;
-  console.log(`\n${Object.entries(lists).map(([k, v]) => `${k}: ${v.length}`).join(" · ")} · ${files.length} recordings · ${mb.toFixed(1)} MB offline`);
+  console.log(`\n${Object.entries(lists).map(([k, v]) => `${k}: ${v.length} (${v.filter(x => x.ref).length} with Bukhari/Muslim ref)`).join(" · ")} · ${files.length} recordings · ${mb.toFixed(1)} MB`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1); });

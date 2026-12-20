@@ -1,7 +1,7 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v9";
+const CACHE = "dhikr-v10";
 const AUDIO_CACHE = "dhikr-audio";
 const DATA_CACHE = "dhikr-data";   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
 const SHELL = [
@@ -107,4 +107,24 @@ self.addEventListener("fetch", e => {
       return hit || net;
     })
   );
+});
+
+// إشعارات الصلاة والأذكار (يرسلها الخادم: netlify/functions/push-tick.mjs)
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || "لمسة", {
+    body: d.body || "", icon: "icon-192.png", badge: "icon-192.png",
+    lang: d.lang || "ar", dir: d.lang === "ar" || !d.lang ? "rtl" : "ltr",
+    tag: d.tag || "lamsa", renotify: true, data: { url: d.url || "./" },
+  }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "./", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const w = list.find(c => c.url.startsWith(self.registration.scope));
+    if (w) return w.focus().then(c => c.navigate ? c.navigate(url) : c);
+    return self.clients.openWindow(url);
+  }));
 });

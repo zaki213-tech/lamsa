@@ -6,15 +6,22 @@
   "description": "PWA: adhkar and Quran, opened by an NFC tag",
   "scripts": {
     "dev": "node scripts/serve.mjs 8080",
-    "test": "node tests/pwa.test.mjs",
+    "test": "node tests/pwa.test.mjs && node tests/push.test.mjs",
     "adhkar": "node scripts/fetch-adhkar.mjs && node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
     "audio": "node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
     "audio:sheet": "node scripts/recording-sheet.mjs",
     "quran": "node scripts/fetch-quran.mjs",
     "deploy:cloudflare": "npx wrangler pages deploy public --project-name dhikr-app",
-    "deploy:netlify": "npx netlify-cli deploy --dir public --prod"
+    "deploy:netlify": "npx netlify-cli deploy --dir public --prod",
+    "test:push": "node tests/push.test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  },
+  "engines": {
+    "node": ">=22.12"
   }
 }

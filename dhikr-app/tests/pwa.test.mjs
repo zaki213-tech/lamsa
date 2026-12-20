@@ -352,6 +352,67 @@ await test("Quran search: by name (any spelling or number) and by verse words", 
   await ctx.close();
 });
 
+await test("adhkar & duas: 58 adhkar, each verified in Bukhari or Muslim with its number shown", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  const r = await page.evaluate(() => [ADHKAR.random.length, ADHKAR.random.filter(x => x.ref && (x.ref.b.length || x.ref.m.length)).length]);
+  assert.deepEqual(r, [58, 58]);
+  await page.click("[data-go=random]");
+  for (let i = 0; i < 3; i++) {
+    assert.ok(await page.isVisible("#dRef"));
+    assert.match(await page.textContent("#dRef"), /^(رواه البخاري|رواه مسلم|متفق عليه: البخاري) \(?[\d ،a-z-]+/);
+    await page.click("#dNext");
+  }
+  // the sleep dhikr with al-Ikhlas and al-Mu'awwidhat: Bukhari 5017, repeated 3 times by the app
+  const s = await page.evaluate(() => ADHKAR.random.find(x => x.id === "h2-01"));
+  assert.deepEqual([s.n, s.ref.b[0]], [3, "5017"]);
+  await ctx.close();
+});
+
+await test("notifications: turn on (prayers only), saved with time zone and place, turn off", async () => {
+  const { ctx, page } = await newPage({ timezoneId: "Africa/Algiers" });
+  const calls = [];
+  await ctx.route("**/api/push", r => { calls.push({ method: r.request().method(), body: JSON.parse(r.request().postData() || "{}") }); r.fulfill({ status: 200, contentType: "application/json", body: "{\"ok\":true}" }); });
+  await page.addInitScript(() => {
+    // headless Chromium has no push service: simulate the phone's subscription
+    let sub = null;
+    Notification.requestPermission = async () => "granted";
+    PushManager.prototype.getSubscription = async () => sub;
+    PushManager.prototype.subscribe = async () => (sub = {
+      endpoint: "https://fcm.googleapis.com/fcm/send/test", toJSON(){ return { endpoint: this.endpoint, keys: { p256dh: "BAAA", auth: "AAAA" } }; },
+      unsubscribe: async () => { sub = null; return true; } });
+  });
+  await page.goto(URL0);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.click("#notifBtn");
+  await page.click("label.sw:has(#nAdhkar)");
+  await page.click("#notifGo");
+  await page.waitForFunction(() => document.querySelector("#notifBtn").classList.contains("on"));
+  assert.equal(calls.length, 1);
+  const b = calls[0].body;
+  assert.deepEqual([calls[0].method, b.prayers, b.adhkar, b.tz, b.lang, b.lat], ["POST", true, false, "Africa/Algiers", "ar", 36.7538]);
+  assert.equal(b.subscription.endpoint, "https://fcm.googleapis.com/fcm/send/test");
+  assert.match(await page.textContent("#notifMsg"), /مفعّلة/);
+  // a city far away → the server is told the new place
+  await page.click("#notifX"); await page.click("#pCity"); await page.click("#cities [data-c='10']");
+  await page.waitForTimeout(300);
+  assert.equal(calls.length, 2); assert.equal(calls[1].body.lat, 34.8783);
+  await page.click("#notifBtn"); await page.click("#notifOffBtn");
+  await page.waitForFunction(() => !document.querySelector("#notifBtn").classList.contains("on"));
+  assert.equal(calls.at(-1).method, "DELETE");
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
+await test("opening from a notification (?go=morning) shows the morning adhkar", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0 + "?go=morning");
+  assert.ok(await page.isVisible("#dhikr"));
+  assert.equal(await page.textContent("#dTitle"), "أذكار الصباح");
+  assert.equal(new URL(page.url()).search, "");
+  await ctx.close();
+});
+
 await test("language: Arabic / Français / English", async () => {
   const { ctx, page } = await newPage();
   await page.goto(URL0);

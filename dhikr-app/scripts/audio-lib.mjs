@@ -11,6 +11,7 @@ export function requireFfmpeg() {
 
 // Trim silence at both ends, level loudness, mono 64 kbps MP3 (~0.5 MB per minute).
 export const FILTER = [
+  "aresample=44100",   // first: loudnorm can hang on 24 kHz input after silenceremove (ffmpeg bug)
   "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15",
   "areverse",
   "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.3",
@@ -61,7 +62,7 @@ export function instructionCut(file) {
 export function encode(src, dst, cutAt = null) {
   execFileSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", "-i", src,
     ...(cutAt ? ["-t", String(cutAt)] : []),
-    "-af", FILTER, "-ac", "1", "-ar", "44100", "-b:a", "64k", "-map_metadata", "-1", dst]);
+    "-vn", "-af", FILTER, "-ac", "1", "-ar", "44100", "-b:a", "64k", "-map_metadata", "-1", dst], { timeout: 120000 });
 }
 
 /** Writes public/audio/list.json from every <id>.mp3 whose id is known. Returns the list. */

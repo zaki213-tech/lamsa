@@ -23,10 +23,12 @@
     return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - RA };
   }
 
-  /** Times for a date (local calendar day) at lat/lng. Returns Date objects in the phone's time zone. */
-  function times(date, lat, lng){
+  /** Times for a date (local calendar day) at lat/lng. Returns Date objects in the phone's time zone.
+   *  tzHours (optional, used by the notification server): the user's UTC offset; the returned Dates
+   *  then hold the user's wall-clock time in the runtime's time zone (the server subtracts the offset). */
+  function times(date, lat, lng, tzHours){
     const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate();
-    const tz = -new Date(y, m - 1, d, 12).getTimezoneOffset() / 60;
+    const tz = tzHours ?? -new Date(y, m - 1, d, 12).getTimezoneOffset() / 60;
     const jd = julian(y, m, d) - lng / (15 * 24);
     const noonAt = t => fix(12 - sun(jd + t).eqt, 24);
     const angleTime = (angle, t, before) => {

@@ -105,7 +105,7 @@ function locate(fromUser){
     store.set("city", {lat, lng, gps:true, ci: nearestCity(lat, lng)});
     store.set("locMode", "auto");
     if (fromUser){ $("#cityLocTxt").textContent = t("autoLoc"); closeCities(); }
-    renderPrayer(); renderNow();
+    renderPrayer(); renderNow(); notifSync();
   }, err => {
     locBusy = false;
     if (fromUser) $("#cityLocTxt").textContent = t(err.code === 1 ? "locDenied" : "locFailed");
@@ -129,7 +129,7 @@ $("#citySheet").onclick = e => { if (e.target.id === "citySheet") closeCities();
 $("#cities").onclick = e => {
   const b = e.target.closest("[data-c]"); if (!b) return;
   store.set("city", PrayerTimes.CITIES[+b.dataset.c]); store.set("locMode", "manual");
-  closeCities(); renderPrayer(); renderNow();
+  closeCities(); renderPrayer(); renderNow(); notifSync();
 };
 $("#cityLoc").onclick = () => locate(true);
 
@@ -210,6 +210,14 @@ function render(){
   $("#dText").textContent = d.text;
   $("#dNote").replaceChildren(...(d.note ? [t("evening") + " ", Object.assign(document.createElement("bdi"), {lang:"ar", textContent:d.note})] : []));
   $("#dNote").classList.toggle("hidden", !d.note);
+  // مصدر الذكر من الصحيحين (تحقق آلي عند البناء، انظر scripts/verify-hadith.mjs)
+  const r = d.ref, nums = a => a.join("، ");
+  $("#dRef").classList.toggle("hidden", !r);
+  if (r){
+    const key = r.b.length && r.m.length ? "refBM" : r.b.length ? "refB" : "refM";
+    $("#dRef").innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-book"/></svg>';
+    $("#dRef").append(t(key, {b: nums(r.b), m: nums(r.m)}));
+  }
   $("#dProg").style.width = ((qi + (rep + 1) / d.n) / queue.length * 100) + "%";
   const tx = $("#dText"); tx.style.animation = "none"; tx.offsetWidth; tx.style.animation = "";   // حركة ظهور النص
   $("#dMeta").textContent = [d.n>1 ? t("repeat", {a: rep+1, b: d.n}) : "", t("of", {a: qi+1, b: queue.length})].filter(Boolean).join(" · ");
@@ -471,12 +479,81 @@ function renderQNow(){
   $("#qNow").replaceChildren(suraLabel(curSura), Object.assign(document.createElement("small"), {textContent: RECITER()}));
 }
 
+/* ---- التنبيهات (Web Push): وقت الصلاة وأذكار الصباح والمساء ---- */
+// المفتاح العام فقط؛ المفتاح الخاص سرّ على الخادم (netlify/functions/lib/config.mjs)
+const VAPID_PUBLIC_KEY = "BHGnss2bjpYc0kyKIdtb3JeRnE0AWJDQC5MMba_Vx0RPo7XHdYkAYJmAtWe9yR15aMA1cGcQ0ZiOsOUIjo26A_Q";
+const PUSH_API = "/api/push";
+const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const notif = () => store.get("notif") || {on:false, prayers:true, adhkar:true};
+function notifMsg(key){ $("#notifMsg").textContent = key ? t(key) : ""; }
+function renderNotif(){
+  const n = notif();
+  $("#notifBtn").classList.toggle("on", !!n.on);
+  $("#nPrayers").checked = n.prayers !== false; $("#nAdhkar").checked = n.adhkar !== false;
+  $("#notifGoTxt").textContent = t(n.on ? "notifSave" : "notifOn");
+  $("#notifOffBtn")?.remove();
+  if (n.on){
+    const off = Object.assign(document.createElement("button"), {id:"notifOffBtn", className:"loc off", textContent:t("notifOff")});
+    off.onclick = notifOff; $("#notifGo").after(off);
+  }
+}
+const urlKey = k => { const r = atob((k + "=".repeat((4 - k.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushSend(sub, prefs){
+  const c = city();
+  const res = await fetch(PUSH_API, {method:"POST", headers:{"content-type":"application/json"}, body: JSON.stringify({
+    subscription: sub.toJSON ? sub.toJSON() : sub, lat: c.lat, lng: c.lng,
+    tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: I18N.lang, prayers: prefs.prayers, adhkar: prefs.adhkar })});
+  if (!res.ok) throw new Error(res.status);
+}
+async function notifOn(){
+  notifMsg("");
+  if (!pushSupported()) return notifMsg(isIOS && !standalone ? "notifIOS" : "notifUnsupported");
+  const prefs = {prayers: $("#nPrayers").checked, adhkar: $("#nAdhkar").checked};
+  if (!prefs.prayers && !prefs.adhkar) return notifOff();
+  try{
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") return notifMsg("notifDenied");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey: urlKey(VAPID_PUBLIC_KEY)});
+    await pushSend(sub, prefs);
+    const c = city();
+    store.set("notif", {on:true, ...prefs, lat:c.lat, lng:c.lng, lang:I18N.lang});
+    renderNotif(); notifMsg("notifActive");
+  }catch{ notifMsg("notifError"); }
+}
+async function notifOff(){
+  try{
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub){
+      await fetch(PUSH_API, {method:"DELETE", headers:{"content-type":"application/json"}, body: JSON.stringify({endpoint: sub.endpoint})}).catch(()=>{});
+      await sub.unsubscribe();
+    }
+  }catch{}
+  store.set("notif", {...notif(), on:false}); renderNotif(); notifMsg("notifStopped");
+}
+// المكان أو اللغة تغيّرا (أكثر من 10 كم مثلاً)؟ نُخبر الخادم ليحسب المواقيت الصحيحة
+async function notifSync(){
+  const n = notif(); if (!n.on || !pushSupported()) return;
+  const c = city();
+  if (distKm(n.lat ?? 0, n.lng ?? 0, c.lat, c.lng) < 10 && n.lang === I18N.lang) return;
+  try{
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (!sub){ store.set("notif", {...n, on:false}); return renderNotif(); }
+    await pushSend(sub, n); store.set("notif", {...n, lat:c.lat, lng:c.lng, lang:I18N.lang});
+  }catch{}
+}
+$("#notifBtn").onclick = () => { notifMsg(""); renderNotif(); $("#notifSheet").classList.remove("hidden"); };
+$("#notifX").onclick = () => $("#notifSheet").classList.add("hidden");
+$("#notifSheet").onclick = e => { if (e.target.id === "notifSheet") $("#notifSheet").classList.add("hidden"); };
+$("#notifGo").onclick = notifOn;
+
 /* ---- اللغة: العربية / Français / English ---- */
 function renderLang(){
   I18N.apply();
   $("#langCode").textContent = I18N.T[I18N.lang]._short;
   document.querySelectorAll("#langs [data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === I18N.lang));
   renderNow(); renderPrayer(); renderStats(); renderContinue(); renderCredits(); renderQNow();
+  renderNotif(); notifSync();
   if (!$("#quran").classList.contains("hidden")){ if (qMode === "sura") drawSuras($("#q").value.trim()); else drawAyat($("#q").value); }
   if (!$("#dhikr").classList.contains("hidden") && dMode){ $("#dTitle").textContent = title(dMode); render(); }
   if (isIOS && !$("#install").classList.contains("hidden")) $("#installTxt").innerHTML = t("installIOS");
@@ -490,5 +567,8 @@ $("#langs").onclick = e => {
 };
 
 renderLang(); maybeShowInstall(); loadAudioList();
-if (locMode() === "auto") locate(false);   // الساعة ومواقيت الصلاة والأذكار حسب مكان المستعمل
+if (locMode() === "auto") locate(false);
+// فتح من إشعار: ?go=morning / evening
+{ const go = new URLSearchParams(location.search).get("go");
+  if (go === "morning" || go === "evening"){ history.replaceState(null, "", location.pathname); openDhikr(go); } }   // الساعة ومواقيت الصلاة والأذكار حسب مكان المستعمل
 speechSynthesis.getVoices();

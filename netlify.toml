@@ -4,3 +4,14 @@
   base = "dhikr-app"
   publish = "public"
   command = ""
+
+[build.environment]
+  NODE_VERSION = "22"
+  # The tests' browser is not needed on Netlify.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1"
+
+# Notifications: /api/push (save / forget a phone) and push-tick (every minute).
+# The secret VAPID_PRIVATE_KEY is a Netlify environment variable, not in this repository.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
