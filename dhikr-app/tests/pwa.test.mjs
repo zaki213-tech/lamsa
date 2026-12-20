@@ -407,10 +407,48 @@ await test("notifications: turn on (prayers only), saved with time zone and plac
 await test("opening from a notification (?go=morning) shows the morning adhkar", async () => {
   const { ctx, page } = await newPage();
   await page.goto(URL0 + "?go=morning");
-  assert.ok(await page.isVisible("#dhikr"));
+  await page.waitForSelector("#dhikr:not(.hidden)");
   assert.equal(await page.textContent("#dTitle"), "أذكار الصباح");
   assert.equal(new URL(page.url()).search, "");
   await ctx.close();
+});
+
+await test("NFC tag (?src=nfc): the adhkar of the time start by themselves", async () => {
+  // a phone that allows sound without a tap (e.g. the app installed on Android)
+  const free = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+  const ctx = await free.newContext({ viewport: { width: 390, height: 780 } });
+  const page = await ctx.newPage();
+  page.errors = []; page.on("pageerror", e => page.errors.push(e.message));
+  await page.goto(URL0 + "?src=nfc");
+  await page.waitForSelector("#dhikr:not(.hidden)");
+  assert.equal(await page.textContent("#dTitle"), await page.evaluate(() => title(timeMode())));
+  assert.equal(new URL(page.url()).search, "");
+  // the recording plays (not the phone's voice), with no tap
+  await page.waitForFunction(() => !document.querySelector("#player").paused && /\/audio\/.+\.mp3/.test(document.querySelector("#player").src), null, { polling: 200, timeout: 8000 });
+  assert.ok(await page.evaluate(() => document.body.classList.contains("playing")));
+  assert.ok(await page.isHidden("#tapPlay"));
+  // reload does not start it again
+  await page.reload();
+  assert.ok(await page.isVisible("#home"));
+  assert.deepEqual(page.errors, []);
+  await free.close();
+});
+
+await test("NFC tag where the browser blocks sound (iPhone): one tap anywhere starts it", async () => {
+  const strict = await chromium.launch({ args: ["--autoplay-policy=user-gesture-required"] });
+  const ctx = await strict.newContext({ viewport: { width: 390, height: 780 } });
+  const page = await ctx.newPage();
+  const errors = []; page.on("pageerror", e => errors.push(e.message));
+  await page.goto(URL0 + "?src=nfc");
+  await page.waitForSelector("#tapPlay:not(.hidden)", { timeout: 8000 });
+  assert.equal((await page.textContent("#tapPlay")).trim(), "اضغط للاستماع");
+  await page.waitForTimeout(400);   // fade-in
+  await page.screenshot({ path: path.join(os.tmpdir(), "lamsa-nfc-tap.png") });
+  await page.mouse.click(195, 650);
+  await page.waitForFunction(() => !document.querySelector("#player").paused, null, { polling: 200, timeout: 8000 });
+  assert.ok(await page.isHidden("#tapPlay"));
+  assert.deepEqual(errors, []);
+  await strict.close();
 });
 
 await test("language: Arabic / Français / English", async () => {

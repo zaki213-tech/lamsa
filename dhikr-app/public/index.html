@@ -199,6 +199,9 @@
   .search .clr{border:none;background:none;color:var(--mut);padding:6px;display:grid;place-items:center;cursor:pointer}
   .search .clr svg.i{width:18px;height:18px}
   .search input::-webkit-search-cancel-button{display:none}
+  .tapplay{position:fixed;inset:0;z-index:15;border:none;background:rgba(5,20,16,.55);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font:inherit;font-size:20px;animation:fadein .2s ease both}
+  .tapplay .play{width:110px;height:110px;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.08)}}
   .hint{color:var(--mut);font-size:14px;line-height:1.7;padding:8px 4px;text-align:center}
   .ayah{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;cursor:pointer;animation:up .3s both}
   .ayah.on{border-color:var(--gold)}
@@ -329,6 +332,7 @@
       <button class="step" id="dNext" data-t-aria="next" aria-label="الذكر التالي"><svg class="i"><use href="#i-next"/></svg></button>
     </div>
     <p class="credits" id="credits"></p>
+    <button class="tapplay hidden" id="tapPlay"><span class="play"><svg class="i"><use href="#i-play"/></svg></span><b data-t="tapToListen">اضغط للاستماع</b></button>
   </section>
 
   <!-- ===== القرآن ===== -->

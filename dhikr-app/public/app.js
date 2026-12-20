@@ -164,7 +164,7 @@ function setIcons(){
   document.querySelectorAll("#dPlay use, #qPlay use").forEach(u => u.setAttribute("href", playing ? "#i-pause" : "#i-play"));
   document.body.classList.toggle("playing", playing);
 }
-function stopAll(){ token++; player.pause(); speechSynthesis.cancel(); playing=false; setIcons(); }
+function stopAll(){ tapToPlay(false); token++; player.pause(); speechSynthesis.cancel(); playing=false; setIcons(); }
 const shuffle = a => a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 
 /* ---- الأذكار ---- */
@@ -240,7 +240,7 @@ function sayCurrent(){
     player.onended = () => { if (playing && my === token) setTimeout(() => my === token && next(), 600); };
     player.onerror = fallback;
     player.src = audioUrl(d.id);
-    player.play().catch(e => { if (e.name === "NotAllowedError"){ playing = false; setIcons(); } else fallback(); });
+    player.play().catch(e => { if (e.name === "NotAllowedError") blocked(my); else fallback(); });
   } else tts(d, my);
   setDhikrMediaSession();
 }
@@ -251,9 +251,18 @@ function tts(d, my){
   u.lang = "ar-SA"; u.rate = .85;
   const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("ar")); if (v) u.voice = v;
   u.onend = () => { if (playing && my === token) setTimeout(() => my === token && next(), 900); };
+  u.onerror = e => { if (e.error === "not-allowed") blocked(my); };
   speechSynthesis.speak(u);
 }
 function start(){ playing = true; setIcons(); sayCurrent(); }
+// المتصفح منع الصوت قبل أن يلمس المستعمل الشاشة (مثلاً عند الفتح من بطاقة NFC على الآيفون):
+// نعرض زراً كبيراً «اضغط للاستماع» يكمل التشغيل بلمسة واحدة.
+function blocked(my){
+  if (my !== token) return;
+  playing = false; setIcons(); tapToPlay(true);
+}
+function tapToPlay(on){ $("#tapPlay").classList.toggle("hidden", !on); }
+$("#tapPlay").onclick = () => { tapToPlay(false); resumeDhikr(); };
 function pauseDhikr(){ playing = false; token++; player.pause(); speechSynthesis.cancel(); setIcons(); }
 function resumeDhikr(){
   const d = queue[qi];
@@ -566,9 +575,14 @@ $("#langs").onclick = e => {
   I18N.set(b.dataset.lang); $("#langSheet").classList.add("hidden"); renderLang();
 };
 
-renderLang(); maybeShowInstall(); loadAudioList();
+renderLang(); maybeShowInstall(); const audioListReady = loadAudioList();
 if (locMode() === "auto") locate(false);
-// فتح من إشعار: ?go=morning / evening
-{ const go = new URLSearchParams(location.search).get("go");
-  if (go === "morning" || go === "evening"){ history.replaceState(null, "", location.pathname); openDhikr(go); } }   // الساعة ومواقيت الصلاة والأذكار حسب مكان المستعمل
+// فتح من بطاقة NFC (?src=nfc): تنطلق أذكار الوقت مباشرة، مثل الزر الكبير.
+// فتح من إشعار (?go=morning / evening): تُفتح تلك الأذكار.
+{ const q = new URLSearchParams(location.search), go = q.get("go");
+  const mode = go === "morning" || go === "evening" ? go : q.get("src") === "nfc" ? timeMode() : null;
+  if (mode){
+    history.replaceState(null, "", location.pathname);   // إعادة تحميل الصفحة لا تعيد التشغيل
+    audioListReady.finally(() => openDhikr(mode));     // ننتظر قائمة التسجيلات حتى لا يُقرأ الذكر بصوت الهاتف
+  } }   // الساعة ومواقيت الصلاة والأذكار حسب مكان المستعمل
 speechSynthesis.getVoices();
