@@ -35,6 +35,12 @@
 /i18n.js
   Cache-Control: no-cache
 
+/quran-search.js
+  Cache-Control: no-cache
+
+/quran-text.v1.json
+  Cache-Control: public, max-age=31536000, immutable
+
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 

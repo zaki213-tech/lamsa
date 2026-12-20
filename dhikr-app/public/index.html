@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>لمسة — لمسة واحدة.. ويبدأ الذكر</title>
-<meta name="description" content="أذكار الصباح والمساء والقرآن الكريم ومواقيت الصلاة بلمسة واحدة">
+<title>لمسة — رفيقك في ذكرك، أينما كنت</title>
+<meta name="description" content="لمسة: رفيقك في ذكرك، أينما كنت. أذكار الصباح والمساء، القرآن الكريم مع البحث بالآية، ومواقيت الصلاة حسب موقعك">
 <meta name="theme-color" content="#f4f1e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c221d" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -138,7 +138,7 @@
   .list{display:flex;flex-direction:column;gap:8px;overflow:auto;flex:1;padding-bottom:8px}
   .sura{display:flex;align-items:center;gap:12px;background:var(--card);padding:12px 14px;border-radius:18px;cursor:pointer;border:1px solid var(--line)}
   .sura .n{width:38px;height:38px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--badgeIc);background:var(--badge);flex:none;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
-  .sura span:last-child{flex:1}
+  .sura span:not(.n){flex:1}
   .sura.on{border-color:var(--gold);background:var(--card2)}
   .bar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
   .bar .play{width:56px;height:56px}
@@ -175,6 +175,37 @@
   @keyframes grow{from{transform:scaleY(0)}}
   @keyframes wave{from{transform:scale(1);opacity:.7}to{transform:scale(1.6);opacity:0}}
   @media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
+
+  /* الشعار */
+  .slogan{display:flex;align-items:center;gap:10px;margin:-4px 2px 16px;color:var(--gold);font:600 15px/1.4 "El Messiri",sans-serif;animation:fade .6s .1s both}
+  .slogan .w{flex:none;width:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold))}
+  [dir=rtl] .slogan .w{background:linear-gradient(270deg,transparent,var(--gold))}
+  /* أسفل بطاقة الصلاة: المدينة والساعة */
+  .ptop .lw{text-align:end}
+  .ptop .lw small{display:block;color:var(--mut);font-size:12px;margin-bottom:4px}
+  .pbot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  .chip.auto{color:var(--brand);border-color:color-mix(in srgb,var(--brand) 35%,var(--line))}
+  .clock{display:inline-flex;align-items:center;gap:5px;color:var(--mut);font-size:13px}
+  .clock b{font:600 16px "El Messiri",sans-serif;color:var(--txt);font-variant-numeric:tabular-nums;direction:ltr}
+  .clock svg.i{width:16px;height:16px}
+  .sheet .loc.on{border-color:var(--gold);background:var(--card2)}
+  /* القرآن: تبويبات البحث ونتائج الآيات */
+  .tabs{display:flex;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:10px}
+  .tabs button{flex:1;border:none;background:none;border-radius:10px;padding:9px 6px;font:700 14px "Tajawal",sans-serif;color:var(--mut);cursor:pointer;transition:background .2s,color .2s}
+  .tabs button.on{background:var(--card);color:var(--brand);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .search .clr{border:none;background:none;color:var(--mut);padding:6px;display:grid;place-items:center;cursor:pointer}
+  .search .clr svg.i{width:18px;height:18px}
+  .search input::-webkit-search-cancel-button{display:none}
+  .hint{color:var(--mut);font-size:14px;line-height:1.7;padding:8px 4px;text-align:center}
+  .ayah{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;cursor:pointer;animation:up .3s both}
+  .ayah.on{border-color:var(--gold)}
+  .ayah .ref{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--brand);font-weight:700;font-size:14px;margin-bottom:6px}
+  .ayah .ref small{color:var(--mut);font-weight:400;font-size:12px}
+  .ayah .ref svg.i{width:20px;height:20px;color:var(--gold);flex:none}
+  .ayah p{margin:0;font:400 21px/2 "Amiri",serif;direction:rtl;text-align:right;color:var(--txt)}
+  .ayah mark{background:color-mix(in srgb,var(--gold) 28%,transparent);color:inherit;border-radius:6px;padding:0 2px}
+  .ayah .sep{color:var(--gold);margin:0 4px}
+  .qcredit{color:var(--mut);font-size:11px;text-align:center;padding:4px 0 2px}
 </style>
 </head>
 <body>
@@ -189,6 +220,7 @@
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M16 6.5v11L8 12z"/><path d="M7 6v12"/></symbol>
   <symbol id="i-prev" viewBox="0 0 24 24"><path d="M8 6.5v11l8-5.5z"/><path d="M17 6v12"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
@@ -215,6 +247,7 @@
       <button class="langb" id="langBtn" data-t-aria="language" aria-label="اللغة"><svg class="i"><use href="#i-globe"/></svg><span id="langCode">ع</span></button>
       <div class="mark" role="img" aria-label="لمسة"></div>
     </header>
+    <p class="slogan"><span class="w" aria-hidden="true"></span><span data-t="slogan">رفيقك في ذكرك، أينما كنت</span></p>
 
     <div class="now" id="nowCard">
       <svg class="deco" viewBox="0 0 120 70" aria-hidden="true"><use href="#i-mosque"/></svg>
@@ -229,10 +262,10 @@
     <div class="card" id="prayer">
       <div class="ptop">
         <div class="nx"><small data-t="nextPrayer">الصلاة القادمة</small><b class="h" id="pNext"></b></div>
-        <div class="left" id="pLeft"></div>
+        <div class="lw"><small data-t="remaining">متبقٍ</small><div class="left" id="pLeft"></div></div>
       </div>
       <div class="prow" id="pRow"></div>
-      <div style="margin-top:10px"><button class="chip" id="pCity"><svg class="i"><use href="#i-pin"/></svg><span id="pCityName"></span></button></div>
+      <div class="pbot"><button class="chip" id="pCity"><svg class="i"><use id="pCityIc" href="#i-pin"/></svg><span id="pCityName"></span></button><span class="clock"><svg class="i"><use href="#i-clock"/></svg><b id="clock"></b></span></div>
     </div>
 
     <div class="sec"><h3 class="h" data-t="choose">اختر</h3></div>
@@ -283,8 +316,10 @@
   <!-- ===== القرآن ===== -->
   <section id="quran" class="screen hidden">
     <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h" data-t="quran">القرآن الكريم</h2></div>
-    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" data-t-ph="search" placeholder="ابحث عن سورة…"></label>
+    <div class="tabs" role="tablist"><button role="tab" id="tabSura" class="on" aria-selected="true" data-t="tabSura">بالاسم</button><button role="tab" id="tabAyah" aria-selected="false" data-t="tabAyah">بالآية أو الكلمات</button></div>
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" data-t-ph="search" placeholder="اسم السورة أو رقمها…"><button class="clr hidden" id="qClr" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></label>
     <div class="list" id="suras"></div>
+    <div class="list hidden" id="ayat" aria-live="polite"></div>
     <div class="bar"><button class="play" id="qPlay" data-t-aria="playPause" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button><div class="t" id="qNow" data-t="chooseSura">اختر سورة</div></div>
   </section>
 </div>
@@ -293,7 +328,7 @@
 <div class="sheet hidden" id="citySheet">
   <div class="box">
     <div class="top" style="margin:0"><h2 class="h" data-t="chooseCity">اختر مدينتك</h2><button class="back" id="cityX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
-    <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg><span id="cityLocTxt" data-t="useLocation">استعمل موقعي الحالي</span></button>
+    <button class="loc" id="cityLoc"><svg class="i"><use href="#i-locate"/></svg><span id="cityLocTxt" data-t="autoLoc">تحديد تلقائي بالموقع (GPS)</span></button>
     <div class="cities" id="cities"></div>
   </div>
 </div>
@@ -315,6 +350,7 @@
 <script src="content.js" defer></script>
 <script src="prayer.js" defer></script>
 <script src="i18n.js" defer></script>
+<script src="quran-search.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

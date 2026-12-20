@@ -307,6 +307,51 @@ await test("recordings are saved on the phone and play offline (with seeking)", 
   await ctx.close();
 });
 
+await test("GPS: prayer times, clock and city follow the phone's location; a chosen city overrides it", async () => {
+  const { ctx, page } = await newPage({ timezoneId: "Africa/Algiers", permissions: ["geolocation"], geolocation: { latitude: 36.17, longitude: 1.34 } });
+  await page.clock.setFixedTime(new Date("2026-12-19T13:30:00+01:00"));
+  await page.goto(URL0);
+  await page.waitForFunction(() => document.querySelector("#pCity").classList.contains("auto"), null, { polling: 200 });
+  assert.equal(await page.textContent("#pCityName"), "الشلف");
+  assert.match(await page.textContent("#pRow"), /الظهر12:5\d/);   // Chlef, not Algiers (12:4x)
+  assert.equal(await page.textContent("#clock"), "13:30");
+  assert.equal(await page.textContent(".slogan"), "رفيقك في ذكرك، أينما كنت");
+  // far from any listed city → "my location"
+  await ctx.setGeolocation({ latitude: 30.0, longitude: 5.0 });
+  await page.click("#pCity"); await page.click("#cityLoc");
+  await page.waitForFunction(() => document.querySelector("#pCityName").textContent === "موقعي الحالي", null, { polling: 200 });
+  // choosing a city switches GPS off, and stays after reload
+  await page.click("#pCity"); await page.click("#cities [data-c='0']");
+  await page.reload();
+  assert.equal(await page.textContent("#pCityName"), "الجزائر العاصمة");
+  assert.equal(await page.evaluate(() => document.querySelector("#pCity").classList.contains("auto")), false);
+  await ctx.close();
+});
+
+await test("Quran search: by name (any spelling or number) and by verse words", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.click("[data-go=quran]");
+  for (const [q, n] of [["ياسين", "36"], ["36", "36"], ["اخلاص", "112"], ["تبارك", "67"], ["kahf", "18"]]) {
+    await page.fill("#q", q);
+    assert.deepEqual(await page.$$eval(".sura .n", e => e.map(x => x.textContent)), [n], q);
+  }
+  await page.click("#tabAyah");
+  assert.equal(await page.inputValue("#q"), "");
+  await page.fill("#q", "ان مع العسر يسرا");
+  await page.waitForSelector("#ayat .ayah");
+  assert.match(await page.textContent("#ayat .ayah .ref"), /الشرح · الآية 5/);
+  assert.ok(await page.locator("#ayat .ayah >> nth=0 >> mark").count() >= 3);
+  await page.fill("#q", "انا اعطيناك الكوتر");   // typo: ت instead of ث
+  await page.waitForFunction(() => /الكوثر/.test(document.querySelector("#ayat .ayah .ref")?.textContent || ""));
+  await page.click("#ayat .ayah");
+  assert.equal(await page.evaluate(() => document.querySelector("#player").src), "https://server8.mp3quran.net/afs/108.mp3");
+  await page.fill("#q", "كلمات غير موجودة اطلاقا");
+  await page.waitForFunction(() => /لم نجد/.test(document.querySelector("#ayat").textContent));
+  assert.deepEqual(await page.evaluate(() => window.__csp), []);
+  await ctx.close();
+});
+
 await test("language: Arabic / Français / English", async () => {
   const { ctx, page } = await newPage();
   await page.goto(URL0);

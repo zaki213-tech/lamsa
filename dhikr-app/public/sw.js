@@ -1,14 +1,15 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v8";
+const CACHE = "dhikr-v9";
 const AUDIO_CACHE = "dhikr-audio";
+const DATA_CACHE = "dhikr-data";   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
 const SHELL = [
   "./",
   "./index.html",
   "./content.js",
   "./app.js",
-  "./prayer.js", "./i18n.js",
+  "./prayer.js", "./i18n.js", "./quran-search.js",
   "./fonts/fonts.css",
   "./fonts/tajawal-400-arabic.woff2",
   "./fonts/tajawal-400-latin.woff2",
@@ -32,7 +33,7 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE && k !== DATA_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -74,6 +75,15 @@ self.addEventListener("fetch", e => {
         return range ? rangeResponse(hit, range) : hit;
       })
     );
+    return;
+  }
+
+  // نص المصحف: اسم الملف فيه رقم نسخة، فلا يتغير أبداً — من الهاتف أولاً
+  if (url.pathname.endsWith("/quran-text.v1.json")) {
+    e.respondWith(caches.open(DATA_CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.status === 200) c.put(req, res.clone());
+      return res;
+    }))));
     return;
   }
 
