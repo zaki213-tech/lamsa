@@ -6,7 +6,7 @@
   "description": "PWA: adhkar and Quran, opened by an NFC tag",
   "scripts": {
     "dev": "node scripts/serve.mjs 8080",
-    "test": "node tests/pwa.test.mjs && node tests/push.test.mjs",
+    "test": "node tests/pwa.test.mjs && node tests/push.test.mjs && node tests/contact.test.mjs",
     "adhkar": "node scripts/fetch-adhkar.mjs && node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
     "audio": "node scripts/prepare-audio.mjs && node scripts/recording-sheet.mjs",
     "audio:sheet": "node scripts/recording-sheet.mjs",

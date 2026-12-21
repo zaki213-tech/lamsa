@@ -159,6 +159,22 @@
   /* ===== اللغة ===== */
   .langb{display:inline-flex;align-items:center;gap:4px;height:40px;padding:0 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:13px;font-weight:700}
   .langb svg.i{width:18px;height:18px;color:var(--gold)}
+  .langb.sup{width:40px;padding:0;justify-content:center}
+
+  /* ===== اتصل بنا ===== */
+  .sheet.modal{align-items:center;padding:16px;background:rgba(5,20,16,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .sheet.modal .box{border-radius:24px;max-height:92dvh;overflow:auto;padding:18px}
+  .cform{display:flex;flex-direction:column;gap:10px}
+  .cform label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700;color:var(--mut)}
+  .cform input,.cform textarea{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font:16px "Tajawal",sans-serif;color:var(--txt);outline:none;width:100%;box-sizing:border-box}
+  .cform input:focus,.cform textarea:focus{border-color:var(--gold)}
+  .cform textarea{min-height:120px;resize:vertical}
+  .cform .count{align-self:flex-end;font-size:12px;color:var(--mut);font-weight:400}
+  .cform .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  .cform button[type=submit]{justify-content:center}
+  .cform button[disabled]{opacity:.6}
+  #cMsg.ok{color:var(--brand);font-weight:700}
+  #cMsg.err{color:#c0392b}
   .langs{display:flex;flex-direction:column;gap:8px}
   .langs button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;font-size:16px;text-align:start}
   .langs button b{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--badge);color:var(--badgeIc);font-size:14px}
@@ -250,6 +266,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M10.5 9v6l4.5-3z"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3M10.5 18.5h3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z"/></symbol>
   <symbol id="i-mosque" viewBox="0 0 120 70"><path fill="currentColor" stroke="none" d="M0 70V52h8V30l3-6 3 6v22h10V44c0-12 14-18 18-28 4 10 18 16 18 28v8h4V36c0-9 9-14 12-21 3 7 12 12 12 21v16h10V30l3-6 3 6v22h8v18z"/></symbol>
 </svg>
@@ -264,6 +281,7 @@
         <h1 class="h" id="greet">السلام عليكم</h1>
         <div class="date" id="today"></div>
       </div>
+      <button class="langb sup" id="supportBtn" data-t-aria="contact" aria-label="اتصل بنا"><svg class="i"><use href="#i-mail"/></svg></button>
       <button class="langb" id="langBtn" data-t-aria="language" aria-label="اللغة"><svg class="i"><use href="#i-globe"/></svg><span id="langCode">ع</span></button>
       <div class="mark" role="img" aria-label="لمسة"></div>
     </header>
@@ -365,6 +383,23 @@
     <button class="loc" id="notifGo"><svg class="i"><use href="#i-bell"/></svg><span id="notifGoTxt" data-t="notifOn">تفعيل التنبيهات</span></button>
     <p class="hint" id="notifMsg" aria-live="polite"></p>
     <p class="qcredit" data-t="notifPrivacy"></p>
+  </div>
+</div>
+
+<!-- اتصل بنا: الرسالة تمر عبر خادمنا (/api/contact)، ولا يظهر بريدنا هنا ولا في الكود -->
+<div class="sheet modal hidden" id="contactSheet" role="dialog" aria-modal="true" aria-labelledby="cTitle">
+  <div class="box">
+    <div class="top" style="margin:0"><h2 class="h" id="cTitle" data-t="contactTitle">اتصل بنا</h2><button class="back" id="contactX" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></div>
+    <p class="hint" data-t="contactHint">لاحظت خطأ أو عندك اقتراح؟ اكتب لنا.</p>
+    <form class="cform" id="contactForm" novalidate>
+      <label><span data-t="cName">الاسم</span><input id="cName" name="name" autocomplete="name" maxlength="80" required></label>
+      <label><span data-t="cEmail">بريدك الإلكتروني</span><input id="cEmail" name="email" type="email" autocomplete="email" maxlength="120" dir="ltr" required></label>
+      <label><span data-t="cMessage">الرسالة</span><textarea id="cText" name="message" maxlength="2000" required></textarea><span class="count" id="cCount">0 / 2000</span></label>
+      <div class="hp" aria-hidden="true"><label>Website<input id="cWebsite" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button class="loc" type="submit" id="cSend"><svg class="i"><use href="#i-mail"/></svg><span id="cSendTxt" data-t="cSend">إرسال</span></button>
+      <p class="hint" id="cMsg" aria-live="polite"></p>
+      <p class="qcredit" data-t="cPrivacy">نستعمل بريدك فقط للرد عليك، ولا نحفظه.</p>
+    </form>
   </div>
 </div>
 

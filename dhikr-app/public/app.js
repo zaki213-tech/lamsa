@@ -567,6 +567,40 @@ function renderLang(){
   if (!$("#dhikr").classList.contains("hidden") && dMode){ $("#dTitle").textContent = title(dMode); render(); }
   if (isIOS && !$("#install").classList.contains("hidden")) $("#installTxt").innerHTML = t("installIOS");
 }
+/* ---- اتصل بنا: يُرسل إلى خادمنا، والخادم يبعثه إلى بريد الدعم (غير مكتوب في التطبيق) ---- */
+const CONTACT_API = "/api/contact";
+const cMsg = (key, cls = "") => { const m = $("#cMsg"); m.textContent = key ? t(key) : ""; m.className = "hint " + cls; };
+const closeContact = () => $("#contactSheet").classList.add("hidden");
+$("#supportBtn").onclick = () => {
+  if (!$("#cMsg").classList.contains("err")) cMsg("");
+  $("#contactSheet").classList.remove("hidden");
+  setTimeout(() => $("#cName").focus(), 50);
+};
+$("#contactX").onclick = closeContact;
+$("#contactSheet").onclick = e => { if (e.target.id === "contactSheet") closeContact(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeContact(); });
+$("#cText").oninput = () => { $("#cCount").textContent = $("#cText").value.length + " / 2000"; };
+$("#contactForm").addEventListener("input", () => { if ($("#cMsg").classList.contains("err")) cMsg(""); });   // the error goes once the user corrects
+$("#contactForm").onsubmit = async e => {
+  e.preventDefault();
+  const name = $("#cName").value.trim(), email = $("#cEmail").value.trim(), message = $("#cText").value.trim();
+  if (!name) return cMsg("cErrName", "err"), $("#cName").focus();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return cMsg("cErrEmail", "err"), $("#cEmail").focus();
+  if (message.length < 5) return cMsg("cErrMessage", "err"), $("#cText").focus();
+  if (!navigator.onLine) return cMsg("cErrOffline", "err");
+  const btn = $("#cSend"); btn.disabled = true; $("#cSendTxt").textContent = t("cSending"); cMsg("");
+  try{
+    const res = await fetch(CONTACT_API, {method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({name, email, message, website: $("#cWebsite").value})});
+    if (res.ok){ $("#contactForm").reset(); $("#cCount").textContent = "0 / 2000"; cMsg("cSent", "ok"); }
+    else {
+      const err = (await res.json().catch(() => ({}))).error;
+      cMsg({name:"cErrName", email:"cErrEmail", message:"cErrMessage", limit:"cErrLimit", unavailable:"cErrUnavailable"}[err] || "cErrSend", "err");
+    }
+  }catch{ cMsg(navigator.onLine ? "cErrSend" : "cErrOffline", "err"); }
+  finally{ btn.disabled = false; $("#cSendTxt").textContent = t("cSend"); }
+};
+
 $("#langBtn").onclick = () => $("#langSheet").classList.remove("hidden");
 $("#langX").onclick = () => $("#langSheet").classList.add("hidden");
 $("#langSheet").onclick = e => { if (e.target.id === "langSheet") $("#langSheet").classList.add("hidden"); };

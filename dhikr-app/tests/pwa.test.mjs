@@ -17,7 +17,7 @@ const URL0 = `http://localhost:${server.address().port}/`;
 let passed = 0, failed = 0;
 async function test(name, fn) {
   try { await fn(); passed++; console.log("  ✓", name); }
-  catch (e) { failed++; console.log("  ✗", name, "\n    ", e.message.split("\n")[0]); }
+  catch (e) { failed++; console.log("  ✗", name, "\n    ", process.env.DBG ? e.message : e.message.split("\n")[0]); }
 }
 
 const browser = await chromium.launch();
@@ -449,6 +449,46 @@ await test("NFC tag where the browser blocks sound (iPhone): one tap anywhere st
   assert.ok(await page.isHidden("#tapPlay"));
   assert.deepEqual(errors, []);
   await strict.close();
+});
+
+await test("contact us: button next to language, blurred window, sends name/email/message, shows errors", async () => {
+  const { ctx, page } = await newPage();
+  const posts = [];
+  let reply = { status: 200, body: { ok: true } };
+  await ctx.route("**/api/contact", r => { posts.push(r.request().postDataJSON()); r.fulfill({ status: reply.status, contentType: "application/json", body: JSON.stringify(reply.body) }); });
+  await page.goto(URL0);
+  // the button sits right next to the language button
+  const [sup, lang] = [await page.locator("#supportBtn").boundingBox(), await page.locator("#langBtn").boundingBox()];
+  assert.ok(Math.abs(sup.y - lang.y) < 2 && Math.abs(sup.x + sup.width - lang.x) < 20 || Math.abs(lang.x + lang.width - sup.x) < 20);
+  await page.click("#supportBtn");
+  assert.ok(await page.isVisible("#contactSheet"));
+  assert.match(await page.$eval("#contactSheet", e => getComputedStyle(e).backdropFilter), /blur/);
+  assert.equal(await page.textContent("#cTitle"), "اتصل بنا");
+  // checks in the app before sending
+  await page.click("#cSend");
+  assert.equal(await page.textContent("#cMsg"), "اكتب اسمك.");
+  await page.fill("#cName", "سارة"); await page.fill("#cEmail", "sara@"); await page.click("#cSend");
+  assert.equal(await page.textContent("#cMsg"), "البريد الإلكتروني غير صحيح.");
+  await page.fill("#cEmail", "sara@example.com"); await page.fill("#cText", "صوت الأذكار يتوقف عند قفل الشاشة");
+  assert.equal(await page.textContent("#cCount"), "صوت الأذكار يتوقف عند قفل الشاشة".length + " / 2000");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(os.tmpdir(), "lamsa-contact.png") });
+  await page.click("#cSend");
+  await page.waitForFunction(() => document.querySelector("#cMsg").classList.contains("ok"));
+  assert.deepEqual(posts[0], { name: "سارة", email: "sara@example.com", message: "صوت الأذكار يتوقف عند قفل الشاشة", website: "" });
+  assert.equal(await page.inputValue("#cText"), "");   // form cleared after sending
+  // server says too many → clear message
+  reply = { status: 429, body: { error: "limit" } };
+  await page.fill("#cName", "سارة"); await page.fill("#cEmail", "sara@example.com"); await page.fill("#cText", "رسالة ثانية للتجربة");
+  await page.click("#cSend");
+  await page.waitForFunction(() => document.querySelector("#cMsg").classList.contains("err"));
+  assert.equal(await page.textContent("#cMsg"), "أرسلت عدة رسائل. حاول بعد قليل.");
+  // closes by tapping outside
+  await page.mouse.click(5, 5);
+  assert.ok(await page.isHidden("#contactSheet"));
+  assert.deepEqual(page.errors.filter(e => !/status of 429/.test(e)), []);   // the 429 was on purpose
+  assert.deepEqual(await page.evaluate(() => window.__csp), []);
+  await ctx.close();
 });
 
 await test("language: Arabic / Français / English", async () => {
