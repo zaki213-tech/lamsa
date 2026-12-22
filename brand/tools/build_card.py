@@ -3,7 +3,9 @@
 Run:  python3 brand/tools/build_card.py && node brand/tools/card_pdf.mjs
 Needs: uharfbuzz, fontTools (logo as vector paths), qrcode (pip install qrcode).
 
-Sheet: A5 landscape, open 210 x 148 mm, folded in the middle -> closed 105 x 148 mm (A6).
+Sheet: open 296 x 210 mm (A4 landscape), folded in the middle -> closed 148 x 210 mm (A5).
+The layout is drawn at A6 scale and enlarged with CSS zoom (ZOOM = sqrt 2), so every size below
+in mm is multiplied by ZOOM in print; PW, PH, BLEED and HOLE are divided by it to land exactly.
 + 3 mm bleed on every edge (PDF page 216 x 154 mm). Page 1 = outside, page 2 = inside.
 Arabic booklet: the closed card opens to the left.
   outside:  [ cover (logo, slogan) | back ]
@@ -27,8 +29,9 @@ FONTS_CSS = "file://" + os.path.join(ROOT, "dhikr-app", "public", "fonts", "font
 OUT = os.path.join(BRAND, "print", "card")
 
 GOLD, GOLD2, GREEN, GREEN2, CREAM, INK = "#d8b36a", "#ecd39a", "#0f2a24", "#17473c", "#f6f1e6", "#13302a"
-PW, PH, BLEED = 105, 148, 3            # one panel (closed card); the sheet is 2 panels wide
-HOLE = (52.5, 13, 3)                     # in the keychain panel: x, y, radius (mm)
+ZOOM = 2 ** .5
+PW, PH, BLEED = 148 / ZOOM, 210 / ZOOM, 3 / ZOOM   # one panel (closed card); the sheet is 2 panels wide
+HOLE = (PW / 2, 13, 3 / ZOOM)                     # in the keychain panel: x, y, radius (mm)
 URL_APP = "https://lamsatok.netlify.app/?src=qr"
 URL_VIDEO = "https://lamsatok.netlify.app/video"
 SLOGAN_AR, SLOGAN_FR = "رفيقك في ذكرك، أينما كنت", "Votre compagnon de dhikr, où que vous soyez"
@@ -122,7 +125,7 @@ def pattern(color, opacity):
     """Light eight-point stars, a quiet Islamic-geometry texture."""
     star = lambda cx, cy, r: (f'<rect x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" />'
                               f'<rect x="{cx - r}" y="{cy - r}" width="{2 * r}" height="{2 * r}" transform="rotate(45 {cx} {cy})"/>')
-    cells = "".join(star(x, y, 3.2) for y in range(-2, PH + 6, 14) for x in range(((y // 14) % 2) * 7 - 2, PW + 6, 14))
+    cells = "".join(star(x, y, 3.2) for y in range(-2, int(PH) + 6, 14) for x in range(((y // 14) % 2) * 7 - 2, int(PW) + 6, 14))
     return f'<g fill="none" stroke="{color}" stroke-width=".25" opacity="{opacity}">{cells}</g>'
 
 # ---------- panels ----------
@@ -200,7 +203,8 @@ def howto_panel():
 def build():
     css = f'''
 @import url("{FONTS_CSS}");
-@page {{ size: {2 * PW + 2 * BLEED}mm {PH + 2 * BLEED}mm; margin: 0 }}
+@page {{ size: {(2 * PW + 2 * BLEED) * ZOOM:.3f}mm {(PH + 2 * BLEED) * ZOOM:.3f}mm; margin: 0 }}
+html {{ zoom: {ZOOM} }}
 * {{ box-sizing: border-box; margin: 0; padding: 0 }}
 body {{ font-family: "Tajawal", sans-serif; color: {INK}; -webkit-print-color-adjust: exact; print-color-adjust: exact }}
 .sheet {{ width: {2 * PW + 2 * BLEED}mm; height: {PH + 2 * BLEED}mm; position: relative; overflow: hidden; page-break-after: always; direction: ltr }}
