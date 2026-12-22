@@ -1,7 +1,7 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v12";
+const CACHE = "dhikr-v13";
 const AUDIO_CACHE = "dhikr-audio";
 const DATA_CACHE = "dhikr-data";   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
 const SHELL = [
@@ -9,7 +9,7 @@ const SHELL = [
   "./index.html",
   "./content.js",
   "./app.js",
-  "./prayer.js", "./i18n.js", "./quran-search.js",
+  "./prayer.js", "./i18n.js", "./quran-search.js", "./guide.html",
   "./fonts/fonts.css",
   "./fonts/tajawal-400-arabic.woff2",
   "./fonts/tajawal-400-latin.woff2",

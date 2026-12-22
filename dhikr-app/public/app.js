@@ -611,10 +611,10 @@ $("#langs").onclick = e => {
 
 renderLang(); maybeShowInstall(); const audioListReady = loadAudioList();
 if (locMode() === "auto") locate(false);
-// فتح من بطاقة NFC (?src=nfc): تنطلق أذكار الوقت مباشرة، مثل الزر الكبير.
+// فتح من بطاقة NFC (?src=nfc) أو من رمز QR على ورقة العلبة (?src=qr): تنطلق أذكار الوقت مباشرة، مثل الزر الكبير.
 // فتح من إشعار (?go=morning / evening): تُفتح تلك الأذكار.
 { const q = new URLSearchParams(location.search), go = q.get("go");
-  const mode = go === "morning" || go === "evening" ? go : q.get("src") === "nfc" ? timeMode() : null;
+  const mode = go === "morning" || go === "evening" ? go : ["nfc", "qr"].includes(q.get("src")) ? timeMode() : null;
   if (mode){
     history.replaceState(null, "", location.pathname);   // إعادة تحميل الصفحة لا تعيد التشغيل
     audioListReady.finally(() => openDhikr(mode));     // ننتظر قائمة التسجيلات حتى لا يُقرأ الذكر بصوت الهاتف
