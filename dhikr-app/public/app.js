@@ -111,9 +111,18 @@ function locate(fromUser){
     if (fromUser) $("#cityLocTxt").textContent = t(err.code === 1 ? "locDenied" : "locFailed");
   }, {timeout:15000, maximumAge: fromUser ? 0 : 600000});   // ضغطة المستعمل = موقع جديد
 }
+// Safari (الآيفون) ينسى إذن الموقع ويعاود يسأل في كل زيارة، والسؤال يقطع الأذكار.
+// نسأل مرة واحدة فقط؛ بعدها نحدّث الموقع وحدنا إن كان الإذن ما زال مقبولاً، وإلا نبقى على آخر موقع محفوظ.
+async function autoLocate(){
+  if (locMode() !== "auto") return;
+  let state = "prompt";
+  try { state = (await navigator.permissions.query({name: "geolocation"})).state; } catch {}
+  const askedBefore = store.get("locAsked") || store.get("city");
+  if (state === "granted" || (state === "prompt" && !askedBefore)){ store.set("locAsked", true); locate(false); }
+}
 // عند فتح التطبيق من جديد (مثلاً بعد التنقل بالسيارة) نحدّث الموقع
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && locMode() === "auto" && Date.now() - lastFix > 600000) locate(false);
+  if (document.visibilityState === "visible" && Date.now() - lastFix > 600000) autoLocate();
 });
 function openCities(){
   const cur = city(), manual = locMode() === "manual";
@@ -610,7 +619,9 @@ $("#langs").onclick = e => {
 };
 
 renderLang(); maybeShowInstall(); const audioListReady = loadAudioList();
-if (locMode() === "auto") locate(false);
+autoLocate();
+// نطلب من المتصفح ألا يمسح إعدادات المستعمل (اللغة، المدينة، الإحصائيات) لتبقى في كل زيارة
+try { navigator.storage?.persist?.(); } catch {}
 // فتح من بطاقة NFC (?src=nfc) أو من رمز QR على ورقة العلبة (?src=qr): تنطلق أذكار الوقت مباشرة، مثل الزر الكبير.
 // فتح من إشعار (?go=morning / evening): تُفتح تلك الأذكار.
 { const q = new URLSearchParams(location.search), go = q.get("go");

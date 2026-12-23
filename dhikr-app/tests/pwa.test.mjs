@@ -307,6 +307,25 @@ await test("recordings are saved on the phone and play offline (with seeking)", 
   await ctx.close();
 });
 
+await test("location is asked once: a later visit without permission keeps the saved city and does not ask again", async () => {
+  const { ctx, page } = await newPage();
+  // Like Safari on iPhone: the permission is back to "prompt" on every visit.
+  await page.addInitScript(() => {
+    window.__asks = 0;
+    navigator.permissions.query = async () => ({ state: "prompt" });
+    navigator.geolocation.getCurrentPosition = ok => { window.__asks++; ok({ coords: { latitude: 36.17, longitude: 1.34 } }); };
+  });
+  await page.goto(URL0);   // first visit: asked once
+  await page.waitForFunction(() => document.querySelector("#pCityName").textContent === "الشلف", null, { polling: 200 });
+  assert.equal(await page.evaluate(() => window.__asks), 1);
+  await page.goto(URL0 + "?src=nfc");   // tag tapped again: no new question, same city
+  await page.waitForSelector("#dhikr:not(.hidden)");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  assert.equal(await page.evaluate(() => window.__asks), 0);
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("city")).ci), 4);
+  await ctx.close();
+});
+
 await test("GPS: prayer times, clock and city follow the phone's location; a chosen city overrides it", async () => {
   const { ctx, page } = await newPage({ timezoneId: "Africa/Algiers", permissions: ["geolocation"], geolocation: { latitude: 36.17, longitude: 1.34 } });
   await page.clock.setFixedTime(new Date("2026-12-19T13:30:00+01:00"));
