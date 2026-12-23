@@ -1,3 +1,6 @@
 # Short link printed as a QR code on the packaging card. Point it at the Drive video when it is ready:
 #   /video  https://drive.google.com/file/d/<id>/view  302
 /video  /guide.html  302
+
+# Quran recitations through our own address, so the app can download a surah and keep it on the phone (offline).
+/quran-audio/*  https://server8.mp3quran.net/afs/:splat  200
