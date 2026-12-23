@@ -3,4 +3,4 @@
 /video  /guide.html  302
 
 # Quran recitations through our own address, so the app can download a surah and keep it on the phone (offline).
-/quran-audio/*  https://server8.mp3quran.net/afs/:splat  200
+/quran-audio/*  https://cdn.mp3quran.net/audio/mishary-alafasy/r1/:splat  200
