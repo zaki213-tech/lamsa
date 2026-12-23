@@ -1,7 +1,7 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v14";
+const CACHE = "dhikr-v15";
 const AUDIO_CACHE = "dhikr-audio";
 const DATA_CACHE = "dhikr-data";   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
 const SHELL = [
@@ -87,13 +87,23 @@ self.addEventListener("fetch", e => {
     return;
   }
 
-  // الصفحة: من الإنترنت إن وُجد (للحصول على آخر نسخة)، وإلا من الذاكرة
+  // الصفحة: من الإنترنت إن وصلت في 3 ثوانٍ (للحصول على آخر نسخة)، وإلا من الهاتف فوراً.
+  // بدون المهلة، شبكة ضعيفة (بدون إنترنت فعلي) تُبقي الصفحة بيضاء طويلاً كأن التطبيق يحتاج الإنترنت.
   if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put("./index.html", copy)); return res; })
-        .catch(() => caches.match("./index.html"))
-    );
+    const isGuide = url.pathname.endsWith("/guide.html");
+    const saved = () => caches.match(isGuide ? "./guide.html" : "./index.html");
+    const net = fetch(req).then(res => {
+      if (res.ok && res.type === "basic" && !res.redirected) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(isGuide ? "./guide.html" : "./index.html", copy)); }
+      return res;
+    });
+    e.respondWith(new Promise(resolve => {
+      let done = false;
+      const fromPhone = () => saved().then(hit => { if (hit && !done) { done = true; resolve(hit); } return hit; });
+      const timer = setTimeout(fromPhone, 3000);
+      net.then(res => { if (!done) { done = true; clearTimeout(timer); resolve(res); } })
+         .catch(() => { clearTimeout(timer); fromPhone().then(hit => { if (!hit && !done) { done = true; resolve(Response.error()); } }); });
+    }));
+    e.waitUntil(net.catch(() => {}));   // التحديث يكمل في الخلفية للمرة القادمة
     return;
   }
 

@@ -127,6 +127,20 @@ await test("service worker installs and the app works fully offline", async () =
   await ctx.close();
 });
 
+await test("weak network (connected but nothing arrives): the NFC link opens from the phone within seconds", async () => {
+  const { ctx, page } = await newPage();
+  await page.goto(URL0);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  // The page request hangs, like mobile data with no real signal.
+  await ctx.route(u => u.pathname === "/" && u.search === "?src=nfc", () => {});
+  const t0 = Date.now();
+  await page.goto(URL0 + "?src=nfc", { timeout: 8000 });
+  await page.waitForSelector("#dhikr:not(.hidden)", { timeout: 8000 });
+  assert.ok(Date.now() - t0 < 7000, "took " + (Date.now() - t0) + " ms");
+  await ctx.close();
+});
+
 await test("Chrome reports the app as installable", async () => {
   const { ctx, page } = await newPage();
   await page.goto(URL0);
