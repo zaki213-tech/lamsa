@@ -1,9 +1,10 @@
 // Service worker: يحفظ التطبيق على الهاتف ليعمل بدون إنترنت.
 // غيّر رقم النسخة عند كل تحديث للكود ليصل التحديث لكل الهواتف.
 // (تسجيلات الأذكار لا تحتاج تغيير الرقم: app.js يحفظها في ذاكرة "dhikr-audio" حسب audio/list.json)
-const CACHE = "dhikr-v15";
+const CACHE = "dhikr-v16";
 const AUDIO_CACHE = "dhikr-audio";
-const DATA_CACHE = "dhikr-data";   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
+const DATA_CACHE = "dhikr-data";
+const QURAN_CACHE = "dhikr-quran";   // السور التي حمّلها المستعمل (app.js)   // نص المصحف للبحث بالآية (يُحمَّل عند أول بحث ويبقى على الهاتف)
 const SHELL = [
   "./",
   "./index.html",
@@ -33,24 +34,25 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE && k !== DATA_CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => ![CACHE, AUDIO_CACHE, DATA_CACHE, QURAN_CACHE].includes(k)).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 // المشغّل يطلب أجزاء من الملف (Range) عند التقديم/الاستئناف؛ نجيبه من الملف المحفوظ.
+// (Blob: يقطع الجزء المطلوب بدون نسخ السورة كلها في الذاكرة)
 async function rangeResponse(full, rangeHeader) {
-  const buf = await full.arrayBuffer();
+  const buf = await full.blob();
   const m = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
   let start = m && m[1] ? +m[1] : 0;
-  let end = m && m[2] ? +m[2] : buf.byteLength - 1;
-  if (m && !m[1] && m[2]) { start = buf.byteLength - +m[2]; end = buf.byteLength - 1; }
-  end = Math.min(end, buf.byteLength - 1);
+  let end = m && m[2] ? +m[2] : buf.size - 1;
+  if (m && !m[1] && m[2]) { start = buf.size - +m[2]; end = buf.size - 1; }
+  end = Math.min(end, buf.size - 1);
   return new Response(buf.slice(start, end + 1), {
     status: 206,
     headers: {
       "Content-Type": full.headers.get("Content-Type") || "audio/mpeg",
-      "Content-Range": `bytes ${start}-${end}/${buf.byteLength}`,
+      "Content-Range": `bytes ${start}-${end}/${buf.size}`,
       "Content-Length": String(end - start + 1),
       "Accept-Ranges": "bytes"
     }
@@ -66,10 +68,11 @@ self.addEventListener("fetch", e => {
   // قائمة التسجيلات: app.js يجلبها ويحفظها بنفسه
   if (url.pathname.endsWith("/audio/list.json")) return;
 
-  // تسجيلات الأذكار: من الهاتف إن كانت محفوظة، وإلا من الإنترنت
+  // تسجيلات الأذكار، والسور المحمّلة: من الهاتف إن كانت محفوظة، وإلا من الإنترنت
   if (url.pathname.endsWith(".mp3")) {
+    const cacheName = url.pathname.includes("/quran-audio/") ? QURAN_CACHE : AUDIO_CACHE;
     e.respondWith(
-      caches.match(req.url, { cacheName: AUDIO_CACHE }).then(hit => {
+      caches.match(req.url, { cacheName }).then(hit => {
         if (!hit) return fetch(req);
         const range = req.headers.get("range");
         return range ? rangeResponse(hit, range) : hit;

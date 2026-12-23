@@ -142,6 +142,11 @@
   .sura .n{width:38px;height:38px;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--badgeIc);background:var(--badge);flex:none;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
   .sura span:not(.n){flex:1}
   .sura.on{border-color:var(--gold);background:var(--card2)}
+  .sura.off{opacity:.45}
+  .sura .dl{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;background:none;border:1px solid var(--line);color:var(--gold);font:700 11px inherit;font-family:inherit;cursor:pointer}
+  .sura .dl svg.i{width:19px;height:19px}
+  .sura .dl.done{background:var(--gold);border-color:var(--gold);color:#0f2a24}
+  .sura .dl.busy{border-color:var(--gold)}
   .bar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
   .bar .play{width:56px;height:56px}
   .bar .play svg.i{width:24px;height:24px}
@@ -262,6 +267,8 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></symbol>
   <symbol id="i-asr" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.6"/><path d="M9 2.5v1.6M2.5 9h1.6M4.4 4.4l1.1 1.1M13.6 4.4l-1.1 1.1"/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .4-7 4.5 4.5 0 0 0-8.6 1.6 2.8 2.8 0 0 0-.8 5.4z"/></symbol>
   <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 3v6M9.5 6.5L12 9l2.5-2.5M7 21h10"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4 4 9-9"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-resume" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path d="M10.5 9v6l4.5-3z"/></symbol>
@@ -358,6 +365,7 @@
     <div class="top"><button class="back" data-back aria-label="رجوع"><svg class="i"><use href="#i-back"/></svg></button><h2 class="h" data-t="quran">القرآن الكريم</h2></div>
     <div class="tabs" role="tablist"><button role="tab" id="tabSura" class="on" aria-selected="true" data-t="tabSura">بالاسم</button><button role="tab" id="tabAyah" aria-selected="false" data-t="tabAyah">بالآية أو الكلمات</button></div>
     <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" autocomplete="off" data-t-ph="search" placeholder="اسم السورة أو رقمها…"><button class="clr hidden" id="qClr" data-t-aria="close" aria-label="إغلاق"><svg class="i"><use href="#i-close"/></svg></button></label>
+    <p class="hint hidden" id="dlInfo" aria-live="polite"></p>
     <div class="list" id="suras"></div>
     <div class="list hidden" id="ayat" aria-live="polite"></div>
     <div class="bar"><button class="play" id="qPlay" data-t-aria="playPause" aria-label="تشغيل أو إيقاف"><svg class="i"><use href="#i-play"/></svg></button><div class="t" id="qNow" data-t="chooseSura">اختر سورة</div></div>

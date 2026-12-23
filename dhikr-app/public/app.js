@@ -325,7 +325,63 @@ function suraMatch(i, f){
 }
 function drawSuras(f=""){
   $("#suras").innerHTML = SURAS.map((s,i)=>({s,i:i+1})).filter(x => suraMatch(x.i, f))
-    .map(x=>`<div class="sura${x.i===curSura?' on':''}" data-i="${x.i}"><span>${suraLabel(x.i)}</span><span class="n">${x.i}</span></div>`).join("");
+    .map(x=>`<div class="sura${x.i===curSura?' on':''}${!navigator.onLine && !saved.has(x.i)?' off':''}" data-i="${x.i}"><span>${suraLabel(x.i)}</span>${dlBtn(x.i)}<span class="n">${x.i}</span></div>`).join("");
+}
+/* ---- تحميل السور على الهاتف للاستماع بدون إنترنت ---- */
+// تُحفظ في ذاكرة "dhikr-quran" بعنوان من موقعنا (quran-audio/001.mp3)، و sw.js يشغّلها منها.
+// التحميل من موقع التسجيلات مباشرة، وإن تعذّر فعبر عنواننا (Netlify يمرّره، انظر _redirects).
+const QURAN_CACHE = "dhikr-quran";
+const QURAN_CDN = "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/";
+const localUrl = i => new URL("quran-audio/" + pad(i) + ".mp3", location).href;
+let saved = new Set();
+const dlBusy = {};   // رقم السورة → نسبة التحميل
+function dlBtn(i){
+  const p = dlBusy[i], done = saved.has(i);
+  return `<button class="dl${done ? " done" : ""}${p != null ? " busy" : ""}" data-dl="${i}" aria-label="${t(done ? "dlDone" : "dlBtn")}">`
+    + (p != null ? p + "%" : `<svg class="i" aria-hidden="true"><use href="#i-${done ? "check" : "down"}"/></svg>`) + "</button>";
+}
+async function loadSaved(){
+  if (!("caches" in window)) return;
+  const cache = await caches.open(QURAN_CACHE);
+  let mb = 0; const s = new Set();
+  for (const r of await cache.keys()){
+    const m = /(\d{3})\.mp3$/.exec(r.url); if (!m) continue;
+    s.add(+m[1]); mb += (+(await cache.match(r)).headers.get("Content-Length") || 0) / 1048576;
+  }
+  saved = s;
+  $("#dlInfo").textContent = t("dlInfo", {n: s.size, mb: Math.round(mb)});
+  $("#dlInfo").classList.toggle("hidden", !s.size);
+  if (qMode === "sura" && !$("#quran").classList.contains("hidden")) drawSuras($("#q").value.trim());
+}
+async function downloadSura(i){
+  if (dlBusy[i] != null) return;
+  dlBusy[i] = 0; drawSuras($("#q").value.trim());
+  const cache = await caches.open(QURAN_CACHE);
+  try{
+    let res;
+    try{ res = await fetch(QURAN_CDN + pad(i) + ".mp3"); if (!res.ok) throw 0; }
+    catch{ res = await fetch(localUrl(i)); if (!res.ok) throw 0; }
+    const total = +res.headers.get("Content-Length") || 0;
+    let got = 0;
+    // يُكتب على الهاتف أثناء التحميل (لا يُحمَّل الملف كله في الذاكرة)
+    const body = res.body.pipeThrough(new TransformStream({transform(chunk, c){
+      got += chunk.length; c.enqueue(chunk);
+      const p = total ? Math.min(99, Math.floor(got / total * 100)) : 0;
+      if (p !== dlBusy[i]){ dlBusy[i] = p; const b = document.querySelector(`[data-dl="${i}"]`); if (b) b.textContent = p + "%"; }
+    }}));
+    await cache.put(localUrl(i), new Response(body, {headers: {"Content-Type": "audio/mpeg", ...(total ? {"Content-Length": String(total)} : {})}}));
+    if (!got || (total && got !== total)) throw 0;   // تحميل ناقص
+  }catch{
+    await cache.delete(localUrl(i)).catch(() => {});
+    alert(t("dlFail", {s: suraLabel(i)}));
+  }
+  delete dlBusy[i];
+  await loadSaved();
+}
+async function removeSura(i){
+  if (!confirm(t("dlAsk", {s: suraLabel(i)}))) return;
+  await (await caches.open(QURAN_CACHE)).delete(localUrl(i));
+  await loadSaved();
 }
 /* ---- البحث بالآية أو الكلمات: «سمعت آيات ولا أعرف السورة» ---- */
 let qMode = "sura", quranText = null, qLoading = null, qTimer = 0;
@@ -406,11 +462,16 @@ function refreshQList(){
   else document.querySelectorAll("#ayat .ayah").forEach(el => el.classList.toggle("on", +el.dataset.s === curSura));
 }
 function openQuran(){ setQMode(qMode, false); show("quran"); }
-$("#suras").onclick = e => { const el = e.target.closest(".sura"); if (el) playSura(+el.dataset.i); };
+$("#suras").onclick = e => {
+  const d = e.target.closest("[data-dl]");
+  if (d){ const i = +d.dataset.dl; return saved.has(i) ? removeSura(i) : downloadSura(i); }
+  const el = e.target.closest(".sura"); if (el) playSura(+el.dataset.i);
+};
 
 function playSura(i, at=0){
+  if (!saved.has(i) && !navigator.onLine) return alert(t("dlNeedNet"));
   speechSynthesis.cancel(); curSura = i;
-  player.src = QURAN_SERVER + pad(i) + ".mp3";
+  player.src = saved.has(i) ? localUrl(i) : QURAN_SERVER + pad(i) + ".mp3";   // المحمّلة: من الهاتف
   token++; usingTTS = false; player.onerror = null;
   player.onended = () => { if (i < 114) playSura(i+1); };
   if (at) player.addEventListener("loadedmetadata", () => { player.currentTime = at; }, {once:true});
@@ -428,7 +489,7 @@ $("#qPlay").onclick = () => {
 };
 // حفظ موضع الاستماع للمتابعة لاحقاً
 let lastT = 0;
-const isQuran = () => !!curSura && player.src.startsWith(QURAN_SERVER);
+const isQuran = () => !!curSura && (player.src.startsWith(QURAN_SERVER) || player.src.includes("/quran-audio/"));
 player.addEventListener("timeupdate", () => {
   if (!isQuran()) return;   // تسجيلات الأذكار تمر من نفس المشغّل
   if (!player.paused){ const dt = player.currentTime - lastT; if (dt > 0 && dt < 2) track("q", dt); }
@@ -489,6 +550,8 @@ $("#installX").onclick = () => { store.set("installDismissed", true); $("#instal
 /* ---- بدون إنترنت ---- */
 const net = () => $("#offline").classList.toggle("hidden", navigator.onLine);
 addEventListener("online", net); addEventListener("offline", net); net();
+addEventListener("online", () => refreshQList()); addEventListener("offline", () => refreshQList());
+loadSaved();
 
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
 
@@ -571,7 +634,7 @@ function renderLang(){
   $("#langCode").textContent = I18N.T[I18N.lang]._short;
   document.querySelectorAll("#langs [data-lang]").forEach(b => b.classList.toggle("on", b.dataset.lang === I18N.lang));
   renderNow(); renderPrayer(); renderStats(); renderContinue(); renderCredits(); renderQNow();
-  renderNotif(); notifSync();
+  renderNotif(); notifSync(); loadSaved();
   if (!$("#quran").classList.contains("hidden")){ if (qMode === "sura") drawSuras($("#q").value.trim()); else drawAyat($("#q").value); }
   if (!$("#dhikr").classList.contains("hidden") && dMode){ $("#dTitle").textContent = title(dMode); render(); }
   if (isIOS && !$("#install").classList.contains("hidden")) $("#installTxt").innerHTML = t("installIOS");

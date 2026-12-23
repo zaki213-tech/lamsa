@@ -340,6 +340,41 @@ await test("location is asked once: a later visit without permission keeps the s
   await ctx.close();
 });
 
+await test("Quran: download a surah, it plays offline from the phone (with seeking), and can be deleted", async () => {
+  const { ctx, page } = await newPage();
+  const mp3 = Buffer.alloc(300000, 7);
+  await ctx.route("https://cdn.mp3quran.net/**", r => r.fulfill({ status: 200, contentType: "audio/mpeg", headers: { "Access-Control-Allow-Origin": "*" }, body: mp3 }));
+  await page.goto(URL0);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.click("[data-go=quran]");
+  await page.click('[data-dl="36"]');
+  await page.waitForSelector('[data-dl="36"].done', { timeout: 10000 });
+  assert.match(await page.textContent("#dlInfo"), /1 سورة/);
+  await ctx.setOffline(true);
+  await page.reload();
+  await page.click("[data-go=quran]");
+  await page.waitForSelector('[data-dl="36"].done');
+  assert.ok(await page.isVisible('.sura.off[data-i="2"]'), "not-downloaded surahs are dimmed offline");
+  await page.click('.sura[data-i="36"] span');
+  assert.match(await page.evaluate(() => document.querySelector("#player").src), /quran-audio\/036\.mp3$/);
+  const r = await page.evaluate(async () => {
+    const res = await fetch("quran-audio/036.mp3", { headers: { Range: "bytes=1000-1099" } });
+    return [res.status, (await res.arrayBuffer()).byteLength, res.headers.get("content-range")];
+  });
+  assert.deepEqual(r, [206, 100, "bytes 1000-1099/300000"]);
+  // a surah that isn't downloaded says it needs the internet
+  let msg = "";
+  page.once("dialog", d => { msg = d.message(); d.accept(); });
+  await page.click('.sura[data-i="2"] span');
+  assert.match(msg, /غير محمّلة/);
+  page.once("dialog", d => d.accept());
+  await page.click('[data-dl="36"]');
+  await page.waitForSelector('[data-dl="36"]:not(.done)');
+  assert.ok(await page.isHidden("#dlInfo"));
+  await ctx.close();
+});
+
 await test("GPS: prayer times, clock and city follow the phone's location; a chosen city overrides it", async () => {
   const { ctx, page } = await newPage({ timezoneId: "Africa/Algiers", permissions: ["geolocation"], geolocation: { latitude: 36.17, longitude: 1.34 } });
   await page.clock.setFixedTime(new Date("2026-12-19T13:30:00+01:00"));
