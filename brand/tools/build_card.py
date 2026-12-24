@@ -89,8 +89,10 @@ def qr_svg(url, size_mm, color=GREEN, badge=False):
     b = ""
     if badge:
         c, r = n / 2, n * .09
-        b = (f'<circle cx="{c}" cy="{c}" r="{r + .9}" fill="#fff"/><circle cx="{c}" cy="{c}" r="{r}" fill="{GOLD}"/>'
-             f'<path d="M{c - r * .32},{c - r * .45} L{c + r * .5},{c} L{c - r * .32},{c + r * .45} Z" fill="{GREEN}"/>')
+        w, h = r * 2.1, r * 1.5
+        b = (f'<rect x="{c - w / 2 - .8}" y="{c - h / 2 - .8}" width="{w + 1.6}" height="{h + 1.6}" rx="{h * .4}" fill="#fff"/>'
+             f'<rect x="{c - w / 2}" y="{c - h / 2}" width="{w}" height="{h}" rx="{h * .32}" fill="#e02b2b"/>'
+             f'<path d="M{c - r * .3},{c - r * .42} L{c + r * .48},{c} L{c - r * .3},{c + r * .42} Z" fill="#fff"/>')
     return (f'<svg viewBox="-2 -2 {n + 4} {n + 4}" width="{size_mm}mm" height="{size_mm}mm" shape-rendering="crispEdges">'
             f'<rect x="-2" y="-2" width="{n + 4}" height="{n + 4}" fill="#fff"/><path d="{d}" fill="{color}"/>'
             f'<g shape-rendering="geometricPrecision">{b}</g></svg>')
@@ -165,13 +167,14 @@ def tag_drawing(cx, cy, s=31, cord_top=None):
     return defs, body
 
 def cover():
-    top = 50   # the green header ends with a gold arch
-    arch = f"M{-BLEED},{top} Q{PW / 2},{top - 16} {PW + BLEED},{top}"
-    tdefs, tag = tag_drawing(PW / 2, 69, cord_top=top - 7.5)
+    top = 38   # the green header ends with a gold curve that dips in the middle, as in the reference
+    arch = f"M{-BLEED},{top} Q{PW / 2},{top + 18} {PW + BLEED},{top}"
+    tdefs, tag = tag_drawing(PW / 2, 69, cord_top=top + 3)
     deco = svg_panel(full(CREAM) + pattern(GOLD, .12)
-                     + f'<path d="M{-BLEED},{-BLEED} H{PW + BLEED} V{top} Q{PW / 2},{top - 16} {-BLEED},{top} Z" fill="{GREEN}"/>'
-                     + f'<path d="{arch}" fill="none" stroke="{GOLD}" stroke-width="2"/>'
-                     + gold_arcs(PW / 2, 69, 23, 46) + tag + swoosh_bottom(GREEN, GOLD, 13), tdefs)
+                     + f'<path d="M{-BLEED},{-BLEED} H{PW + BLEED} V{top} Q{PW / 2},{top + 18} {-BLEED},{top} Z" fill="{GREEN}"/>'
+                     + f'<path d="{arch}" fill="none" stroke="{GOLD}" stroke-width="2.2"/>'
+                     + tag
+                     + gold_arcs(PW / 2, 72, 22, 40) + swoosh_bottom(GREEN, GOLD, 13), tdefs)
     feats = [("tap", "بلمسة واحدة"), ("clock", "تشغيل تلقائي<br>حسب الوقت"), ("head", "أذكار الصباح<br>والمساء")]
     feats = "".join(f'<li>{ico(i, 7, GREEN)}<b>{a}</b></li>' for i, a in feats)
     return f'''<div class="panel cover">{deco}
