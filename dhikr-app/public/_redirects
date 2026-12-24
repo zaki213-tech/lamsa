@@ -1,6 +1,7 @@
-# Short link printed as a QR code on the packaging card. Point it at the Drive video when it is ready:
-#   /video  https://drive.google.com/file/d/<id>/view  302
-/video  /guide.html  302
+# Short link printed as a QR code on the packaging card: the how-to video folder on Google Drive.
+# To open one video directly instead:  /video  https://drive.google.com/file/d/<id>/view  302
+# The written guide stays at /guide.html.
+/video  https://drive.google.com/drive/folders/1rclDUF1E_z9nKzurxcu816C0FbhGACET  302
 
 # Quran recitations through our own address, so the app can download a surah and keep it on the phone (offline).
 /quran-audio/*  https://cdn.mp3quran.net/audio/mishary-alafasy/r1/:splat  200
