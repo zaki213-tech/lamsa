@@ -4,6 +4,8 @@
   base = "dhikr-app"
   publish = "public"
   command = ""
+  # Publish only when the app changed (dhikr-app/), not for brand or print files: each deploy uses account credits.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- ."
 
 [build.environment]
   NODE_VERSION = "22"
