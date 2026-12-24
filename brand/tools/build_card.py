@@ -167,25 +167,21 @@ def tag_drawing(cx, cy, s=31, cord_top=None):
     return defs, body
 
 def cover():
-    top = 38   # the green header ends with a gold curve that dips in the middle, as in the reference
-    arch = f"M{-BLEED},{top} Q{PW / 2},{top + 18} {PW + BLEED},{top}"
-    tdefs, tag = tag_drawing(PW / 2, 69, cord_top=top + 3)
+    """Outside front: simple. The reference's green header with our logo and slogan, then light touches."""
+    top = 62
+    cy = 96
     deco = svg_panel(full(CREAM) + pattern(GOLD, .12)
-                     + f'<path d="M{-BLEED},{-BLEED} H{PW + BLEED} V{top} Q{PW / 2},{top + 18} {-BLEED},{top} Z" fill="{GREEN}"/>'
-                     + f'<path d="{arch}" fill="none" stroke="{GOLD}" stroke-width="2.2"/>'
-                     + tag
-                     + gold_arcs(PW / 2, 72, 22, 40) + swoosh_bottom(GREEN, GOLD, 13), tdefs)
-    feats = [("tap", "بلمسة واحدة"), ("clock", "تشغيل تلقائي<br>حسب الوقت"), ("head", "أذكار الصباح<br>والمساء")]
-    feats = "".join(f'<li>{ico(i, 7, GREEN)}<b>{a}</b></li>' for i, a in feats)
+                     + f'<path d="M{-BLEED},{-BLEED} H{PW + BLEED} V{top} Q{PW / 2},{top + 16} {-BLEED},{top} Z" fill="{GREEN}"/>'
+                     + f'<path d="M{-BLEED},{top} Q{PW / 2},{top + 16} {PW + BLEED},{top}" fill="none" stroke="{GOLD}" stroke-width="2.2"/>'
+                     + gold_arcs(PW / 2, cy, 13, 42) + gold_arcs(PW / 2, cy, 18, 38).replace('stroke-width="1.5"', 'stroke-width=".8" opacity=".6"')
+                     + swoosh_bottom(GREEN, GOLD, 13))
     return f'''<div class="panel cover">{deco}
-      <div class="tagmark">{icon_svg(13, GOLD)}</div>
       <div class="in">
-        <div class="mark">{icon_svg(17, GOLD)}</div>
+        <div class="mark">{icon_svg(26, GOLD)}</div>
         <p class="slogan">أذكارك في كل مكان</p>
         <p class="tagline" lang="en">Adhkar • Quran • Peace</p>
-        <h1 class="title">العلاقة الذكية</h1>
+        <div class="tap">{ico("tap", 11, GREEN)}</div>
         <span class="nfc">NFC</span>
-        <ul class="feats">{feats}</ul>
       </div></div>'''
 
 def back():
@@ -195,8 +191,8 @@ def back():
       <svg class="deco" viewBox="0 0 {PW} {PH}" width="{PW}mm" height="{PH}mm" style="left:0;top:0">
         <circle cx="{PW - x}" cy="{y}" r="{r}" fill="none" stroke="{GREEN}" stroke-width=".25" opacity=".5"/></svg>
       <div class="in">
-        <div class="mark">{icon_svg(22, GREEN)}</div>
-        <p class="dua">لا تنسونا من صالح دعائكم</p>
+        <div class="mark">{icon_svg(22, GOLD)}</div>
+        <p class="dua">رفيقك في ذكرك، أينما كنت</p>
       </div></div>'''
 
 def keychain_panel():
@@ -210,7 +206,7 @@ def keychain_panel():
         <p class="thanks">شكراً لاختيارك<br>منتجنا</p>
         <div class="heart">{ico("heart", 4.5, GOLD)}</div>
         <div class="qrbox">
-          <p class="qrcap">امسح الرمز للوصول إلى<br>موقعنا الإلكتروني</p>
+          <p class="qrcap">امسح الـ QR code<br>وابدأ التجربة</p>
           <div class="qr">{qr_svg(URL_APP, 25)}</div>
         </div>
       </div></div>'''
@@ -228,7 +224,7 @@ def howto_panel():
         <ol>{steps}</ol>
         <h2 class="pill">شاهد الفيديو التوضيحي</h2>
         <p class="vcap">امسح رمز QR لمشاهدة فيديو<br>تفصيلي لطريقة الاستخدام</p>
-        <div class="qr">{qr_svg(URL_VIDEO, 26, badge=True)}</div>
+        <div class="qr">{qr_svg(URL_VIDEO, 25)}</div>
         <p class="help">لأي استفسار أو مشكلة يمكنك التواصل معنا<br>عبر التطبيق: زر «اتصل بنا»</p>
       </div></div>'''
 
@@ -251,19 +247,14 @@ body {{ font-family: "Tajawal", sans-serif; color: {INK}; -webkit-print-color-ad
 .fold.b {{ top: auto; bottom: 0 }}
 .pill {{ display: inline-block; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: 1.3mm 6.5mm; font: 700 12pt "El Messiri", serif }}
 /* cover */
-.cover .in {{ padding-top: 5mm }}
-.cover .slogan {{ color: {GOLD2}; font: 700 15pt/1.2 "El Messiri", serif; margin-top: 1.5mm }}
-.cover .tagline {{ color: {CREAM}; font: 500 7.5pt "Tajawal", sans-serif; letter-spacing: .2mm; margin-top: .6mm; opacity: .95 }}
-.cover .tagmark {{ position: absolute; left: {BLEED + PW / 2}mm; top: {BLEED + 69 + 1.5}mm; transform: translate(-50%, -50%) }}
-.cover .title {{ margin-top: 53mm; color: {GREEN}; font: 700 17pt "El Messiri", serif }}
-.cover .nfc {{ margin-top: 1.2mm; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: .6mm 5mm; font: 800 10pt "Tajawal", sans-serif; letter-spacing: .3mm }}
-.cover .feats {{ list-style: none; display: flex; width: 90mm; margin-top: 5mm }}
-.cover .feats li {{ flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1mm; line-height: 1.25 }}
-.cover .feats li + li {{ border-right: .35mm solid {GOLD} }}
-.cover .feats b {{ font-size: 8pt; color: {GREEN} }}
+.cover .in {{ padding-top: 10mm }}
+.cover .slogan {{ color: {GOLD2}; font: 700 17pt/1.2 "El Messiri", serif; margin-top: 3mm }}
+.cover .tagline {{ color: {CREAM}; font: 500 8pt "Tajawal", sans-serif; letter-spacing: .3mm; margin-top: 1.2mm }}
+.cover .tap {{ position: absolute; top: {96 - 5.5}mm; left: 50%; transform: translateX(-50%) }}
+.cover .nfc {{ position: absolute; top: 115mm; left: 50%; transform: translateX(-50%); background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: .6mm 5mm; font: 800 9pt "Tajawal", sans-serif; letter-spacing: .3mm }}
 /* back */
 .back .in {{ justify-content: center; padding-bottom: 18mm; gap: 4mm }}
-.back .dua {{ color: {GREEN}; font: 600 11pt "El Messiri", serif }}
+.back .dua {{ color: {GREEN}; font: 600 12pt "El Messiri", serif }}
 /* keychain panel */
 .keys .in {{ padding-top: 7mm }}
 .keys .thanks {{ color: {GREEN}; font: 700 14pt/1.2 "El Messiri", serif }}
