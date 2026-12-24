@@ -8,7 +8,8 @@ Sheet: A5 landscape, open 210 x 148 mm, folded in the middle -> closed 105 x 148
 Arabic booklet: the closed card opens to the left.
   outside:  [ cover (logo, slogan, drawn keychain, NFC, 3 features) | back (dua) ]
   inside:   [ thank-you + keychain + QR app | how to use + QR video + contact via the app ]
-Design follows the reference mock-up the user chose (cream / green / gold), in Arabic + French.
+Design copies the reference mock-up the user chose (Arabic only, as in the reference); no car in
+the title and no web address printed, as the user asked.
 The real keychain sits on the inside-left panel; its cord passes through a 6 mm hole under the
 thank-you title of that panel (the hole goes through the back panel only, never through the cover) and the tag is held
 with a removable glue dot.
@@ -29,7 +30,7 @@ OUT = os.path.join(BRAND, "print", "card")
 
 GOLD, GOLD2, GREEN, GREEN2, CREAM, INK = "#d8b36a", "#ecd39a", "#0f2a24", "#17473c", "#f6f1e6", "#13302a"
 PW, PH, BLEED = 105, 148, 3            # one panel (closed card); the sheet is 2 panels wide
-HOLE = (52.5, 30, 3)                     # in the keychain panel: x, y, radius (mm), under the thank-you title
+HOLE = (52.5, 33, 3)                     # in the keychain panel: x, y, radius (mm), under the thank-you title
 URL_APP = "https://lamsatok.netlify.app/?src=qr"
 URL_VIDEO = "https://lamsatok.netlify.app/video"
 SLOGAN_AR, SLOGAN_FR = "رفيقك في ذكرك، أينما كنت", "Votre compagnon de dhikr, où que vous soyez"
@@ -137,115 +138,95 @@ def pattern(color, opacity):
     return f'<g fill="none" stroke="{color}" stroke-width=".25" opacity="{opacity}">{cells}</g>'
 
 # ---------- panels ----------
-# Design: cream panels with green and gold, like the reference mock-up the user chose.
-COVER_AR, COVER_FR, COVER_TAG = "أذكارك في كل مكان", "Vos adhkar, partout", "ADHKAR • CORAN • SÉRÉNITÉ"
-TITLE_AR, TITLE_FR = "العلّاقة الذكية للأذكار", "Le porte-clés intelligent des adhkar"
+# Design: a faithful copy of the reference mock-up the user chose (Arabic only, as in the reference).
+# Only two changes, asked by the user: no car in the title (the keychain is for any place) and no web
+# address printed (QR codes only).
 
 def full(fill):
     return f'<rect x="{-BLEED}" y="{-BLEED}" width="{PW + 2 * BLEED}" height="{PH + 2 * BLEED}" fill="{fill}"/>'
 
-def gold_arcs(cx, cy, radii=((31, 38, 1.1, .9), (36, 42, .6, .5))):
-    """Two pairs of gold arcs left and right of a point (frames the keychain)."""
-    out = []
-    for R, a, w, o in radii:
-        sx, cxy = R * math.sin(math.radians(a)), R * math.cos(math.radians(a))
-        for sgn, sweep in ((-1, 0), (1, 1)):
-            out.append(f'<path d="M{cx + sgn * sx:.2f},{cy - cxy:.2f} A{R},{R} 0 0 {sweep} {cx + sgn * sx:.2f},{cy + cxy:.2f}" '
-                       f'fill="none" stroke="{GOLD}" stroke-width="{w}" stroke-linecap="round" opacity="{o}"/>')
-    return "".join(out)
+def gold_arcs(cx, cy, R=27, a=40):
+    """A pair of gold arcs left and right of the keychain, like the reference."""
+    sx, cxy = R * math.sin(math.radians(a)), R * math.cos(math.radians(a))
+    return "".join(f'<path d="M{cx + sgn * sx:.2f},{cy - cxy:.2f} A{R},{R} 0 0 {sweep} {cx + sgn * sx:.2f},{cy + cxy:.2f}" '
+                   f'fill="none" stroke="{GOLD}" stroke-width="1.5" stroke-linecap="round"/>' for sgn, sweep in ((-1, 0), (1, 1)))
 
-def glow(id_, cx, cy, r):
-    return (f'<radialGradient id="{id_}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="{GOLD}" stop-opacity=".25"/>'
-            f'<stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>'), f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{id_})"/>'
-
-def header_swoosh(y):
-    """Gold sweep under the cover's header, like the reference."""
-    return (f'<path d="M{-BLEED},{y + 6} C{PW * .3},{y - 4} {PW * .7},{y - 4} {PW + BLEED},{y + 6}" fill="none" stroke="{GOLD}" stroke-width="1.6" stroke-linecap="round"/>'
-            f'<path d="M{-BLEED},{y + 9} C{PW * .3},{y - 1} {PW * .7},{y - 1} {PW + BLEED},{y + 9}" fill="none" stroke="{GOLD}" stroke-width=".5" opacity=".6"/>')
-
-def tag_drawing(cx, cy, s=30):
-    """The keychain as a drawing (green rounded square, gold logo, white cord)."""
+def tag_drawing(cx, cy, s=31, cord_top=None):
+    """The keychain: green rounded square with the gold logo and a white cord."""
     x, y = cx - s / 2, cy - s / 2
-    return (f'<linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GREEN2}"/><stop offset="1" stop-color="{GREEN}"/></linearGradient>',
-            f'<path d="M{cx - 4},{y - 7} C{cx - 4},{y - 2} {cx - 2},{y + 1} {cx},{y + 4} C{cx + 2},{y + 1} {cx + 4},{y - 2} {cx + 4},{y - 7}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>'
-            f'<rect x="{x + .6}" y="{y + 1.2}" width="{s}" height="{s}" rx="6" fill="#000" opacity=".18"/>'
+    ct = cord_top if cord_top is not None else y - 8
+    defs = (f'<linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GREEN2}"/>'
+            f'<stop offset="1" stop-color="{GREEN}"/></linearGradient>')
+    body = (f'<path d="M{cx},{ct} C{cx - 5},{ct + 4} {cx - 4},{y + 2} {cx - 1.2},{y + 4.5} M{cx},{ct} C{cx + 5},{ct + 4} {cx + 4},{y + 2} {cx + 1.2},{y + 4.5}" '
+            f'fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>'
+            f'<rect x="{x + .8}" y="{y + 1.5}" width="{s}" height="{s}" rx="6" fill="#000" opacity=".2"/>'
             f'<rect x="{x}" y="{y}" width="{s}" height="{s}" rx="6" fill="url(#tg)"/>'
-            f'<rect x="{x + .7}" y="{y + .7}" width="{s - 1.4}" height="{s - 1.4}" rx="5.4" fill="none" stroke="{GOLD}" stroke-width=".3" opacity=".5"/>'
-            f'<circle cx="{cx}" cy="{y + 3.6}" r="1.4" fill="{CREAM}"/>')
+            f'<ellipse cx="{cx}" cy="{y + 4.5}" rx="2.2" ry="1.3" fill="{CREAM}"/>')
+    return defs, body
 
 def cover():
-    tdefs, tag = tag_drawing(PW / 2, 66)
-    gdefs, g = glow("cg", PW / 2, 66, 28)
-    deco = svg_panel(full(CREAM) + pattern(GOLD, .13) + header_swoosh(44) + g + gold_arcs(PW / 2, 66, ((24, 40, 1.1, .9), (28.5, 44, .6, .5)))
-                     + tag + swoosh_bottom(GREEN, GOLD, 15), tdefs + gdefs)
-    feats = [("tap", "بلمسة واحدة", "D’un simple geste"), ("clock", "تشغيل حسب الوقت", "Selon l’heure"),
-             ("head", "أذكار وقرآن كريم", "Adhkar et Coran")]
-    feats = "".join(f'<li>{ico(i, 7, GREEN)}<b lang="ar">{a}</b><i lang="fr">{f}</i></li>' for i, a, f in feats)
+    top = 50   # the green header ends with a gold arch
+    arch = f"M{-BLEED},{top} Q{PW / 2},{top - 16} {PW + BLEED},{top}"
+    tdefs, tag = tag_drawing(PW / 2, 69, cord_top=top - 7.5)
+    deco = svg_panel(full(CREAM) + pattern(GOLD, .12)
+                     + f'<path d="M{-BLEED},{-BLEED} H{PW + BLEED} V{top} Q{PW / 2},{top - 16} {-BLEED},{top} Z" fill="{GREEN}"/>'
+                     + f'<path d="{arch}" fill="none" stroke="{GOLD}" stroke-width="2"/>'
+                     + gold_arcs(PW / 2, 69, 23, 46) + tag + swoosh_bottom(GREEN, GOLD, 13), tdefs)
+    feats = [("tap", "بلمسة واحدة"), ("clock", "تشغيل تلقائي<br>حسب الوقت"), ("head", "أذكار الصباح<br>والمساء")]
+    feats = "".join(f'<li>{ico(i, 7, GREEN)}<b>{a}</b></li>' for i, a in feats)
     return f'''<div class="panel cover">{deco}
-      <div class="tagmark">{icon_svg(12, GOLD)}</div>
+      <div class="tagmark">{icon_svg(13, GOLD)}</div>
       <div class="in">
         <div class="mark">{icon_svg(17, GOLD)}</div>
-        <p class="slogan" lang="ar">{COVER_AR}</p>
-        <p class="slogan-fr" lang="fr">{COVER_FR}</p>
-        <p class="tagline" lang="fr">{COVER_TAG}</p>
-        <h1 class="title"><span lang="ar">{TITLE_AR}</span><small lang="fr">{TITLE_FR}</small></h1>
+        <p class="slogan">أذكارك في كل مكان</p>
+        <p class="tagline" lang="en">Adhkar • Quran • Peace</p>
+        <h1 class="title">العلاقة الذكية</h1>
         <span class="nfc">NFC</span>
         <ul class="feats">{feats}</ul>
       </div></div>'''
 
 def back():
-    deco = svg_panel(full(CREAM) + pattern(GOLD, .13) + skyline(GOLD, .4) + swoosh_bottom(GREEN, GOLD, 16))
+    deco = svg_panel(full(CREAM) + pattern(GOLD, .12) + swoosh_bottom(GREEN, GOLD, 13))
     x, y, r = HOLE
     return f'''<div class="panel back">{deco}
       <svg class="deco" viewBox="0 0 {PW} {PH}" width="{PW}mm" height="{PH}mm" style="left:0;top:0">
         <circle cx="{PW - x}" cy="{y}" r="{r}" fill="none" stroke="{GREEN}" stroke-width=".25" opacity=".5"/></svg>
       <div class="in">
         <div class="mark">{icon_svg(22, GREEN)}</div>
-        <p class="dua" lang="ar">لا تنسونا من صالح دعائكم</p>
-        <p class="dua-fr" lang="fr">N’oubliez pas de faire des invocations pour nous</p>
+        <p class="dua">لا تنسونا من صالح دعائكم</p>
       </div></div>'''
 
 def keychain_panel():
     x, y, r = HOLE
-    cy = y + 30   # centre of the tag area (the tag hangs from the hole)
-    gdefs, g = glow("kg", x, cy, 30)
-    deco = svg_panel(full(CREAM) + pattern(GOLD, .13) + g + gold_arcs(x, cy)
+    cy = y + 33
+    deco = svg_panel(full(CREAM) + pattern(GOLD, .12)
                      + f'<circle cx="{x}" cy="{y}" r="{r}" fill="none" stroke="{GOLD}" stroke-width=".3"/>'
-                     + skyline(GOLD, .4), gdefs)
+                     + skyline(GOLD, .45))
     return f'''<div class="panel keys">{deco}
       <div class="in">
-        <p class="thanks" lang="ar">شكراً لاختيارك منتجنا</p>
-        <p class="thanks-fr" lang="fr">Merci d’avoir choisi notre produit</p>
-        <div class="heart">{ico("heart", 4, GOLD)}</div>
+        <p class="thanks">شكراً لاختيارك<br>منتجنا</p>
+        <div class="heart">{ico("heart", 4.5, GOLD)}</div>
         <div class="qrbox">
-          <p class="qrcap"><b lang="ar">امسح الرمز لفتح التطبيق</b><span lang="fr">Scannez pour ouvrir l’application</span></p>
-          <div class="qr">{qr_svg(URL_APP, 24)}</div>
+          <p class="qrcap">امسح الرمز للوصول إلى<br>موقعنا الإلكتروني</p>
+          <div class="qr">{qr_svg(URL_APP, 25)}</div>
         </div>
       </div></div>'''
 
-STEPS = [
-    ("hang", "علّقها حيث تريد: المفاتيح، البيت، المكتب…", "Accrochez-la où vous voulez : clés, maison, bureau…"),
-    ("tap", "قرّب هاتفك من العلاقة (جهة الشعار)", "Approchez le téléphone du logo"),
-    ("play", "تنطلق أذكار الوقت تلقائياً، ومعها القرآن الكريم", "Les adhkar du moment démarrent seuls, et le Coran"),
-]
 def howto_panel():
-    deco = svg_panel(full(GREEN) + pattern(GOLD, .07) + swoosh_bottom(GREEN2, GOLD, 12))
-    steps = "".join(f'<li>{ico(ic, 6, GOLD)}<div><b lang="ar">{ar}</b><i lang="fr">{fr}</i></div><span class="n">{i}</span></li>'
-                    for i, (ic, ar, fr) in enumerate(STEPS, 1))
+    deco = svg_panel(full(GREEN) + pattern(GOLD, .06) + swoosh_bottom(GREEN2, GOLD, 10))
+    steps = [("play", "1", "اضغط على أيقونة التشغيل<br>أو استمع تلقائياً حسب الوقت"),
+             ("head", "2", "استمتع بأذكار الصباح<br>والمساء والقرآن الكريم")]
+    steps = "".join(f'<li><span class="ic">{ico(ic, 6.5, GOLD)}</span><div class="box"><span class="n">{n}</span><b>{t}</b></div></li>'
+                    for ic, n, t in steps)
     return f'''<div class="panel howto">{deco}
       <div class="in">
-        <h2 class="pill"><span lang="ar">طريقة الاستعمال</span><small lang="fr">Mode d’emploi</small></h2>
-        <p class="lead" lang="ar">بكل سهولة: قرّب هاتفك من العلاقة، وتبدأ الأذكار وحدها.</p>
-        <p class="lead-fr" lang="fr">Tout simplement : approchez votre téléphone, les adhkar démarrent seuls.</p>
+        <h2 class="pill">طريقة الاستعمال</h2>
+        <p class="lead">بكل سهولة، فقط قرّب هاتفك من العلاقة<br>وسيبدأ المشغّل تلقائياً.</p>
         <ol>{steps}</ol>
-        <p class="note" lang="ar"><b>أندرويد:</b> فعّل NFC · <b>آيفون XS وأحدث:</b> تلقائي · <b>بدون NFC:</b> امسح رمز التطبيق</p>
-        <p class="note fr" lang="fr">Android : activez le NFC · iPhone XS et + : automatique · Sans NFC : QR de l’application</p>
-        <h2 class="pill small">{ico("video", 5, GREEN)}<span lang="ar">شاهد الفيديو التوضيحي</span></h2>
-        <div class="vid">
-          <div class="qr">{qr_svg(URL_VIDEO, 24)}</div>
-          <p class="qrcap"><b lang="ar">امسح الرمز لمشاهدة الفيديو بالتفصيل</b><span lang="fr">Scannez pour voir la vidéo détaillée</span></p>
-        </div>
-        <p class="help"><span lang="ar">لأي استفسار أو مشكلة: افتح التطبيق واضغط على «اتصل بنا»</span><span lang="fr">Une question ? Dans l’application : « Nous contacter »</span></p>
+        <h2 class="pill">شاهد الفيديو التوضيحي</h2>
+        <p class="vcap">امسح رمز QR لمشاهدة فيديو<br>تفصيلي لطريقة الاستخدام</p>
+        <div class="qr">{qr_svg(URL_VIDEO, 26, badge=True)}</div>
+        <p class="help">لأي استفسار أو مشكلة يمكنك التواصل معنا<br>عبر التطبيق: زر «اتصل بنا»</p>
       </div></div>'''
 
 def build():
@@ -262,62 +243,42 @@ body {{ font-family: "Tajawal", sans-serif; color: {INK}; -webkit-print-color-ad
 .deco {{ position: absolute; left: 0; top: 0 }}
 .panel > svg.deco[style] {{ left: {BLEED}mm !important; top: {BLEED}mm !important }}
 .in {{ position: absolute; left: {BLEED}mm; top: {BLEED}mm; width: {PW}mm; height: {PH}mm; display: flex; flex-direction: column; align-items: center; text-align: center; direction: rtl }}
-[lang=fr] {{ direction: ltr }}
+[lang=en] {{ direction: ltr }}
 .fold {{ position: absolute; top: 0; width: 0; height: {BLEED - .5}mm; border-left: .2mm solid #888 }}
 .fold.b {{ top: auto; bottom: 0 }}
+.pill {{ display: inline-block; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: 1.3mm 6.5mm; font: 700 12pt "El Messiri", serif }}
 /* cover */
-.cover .in {{ padding-top: 8mm }}
-.cover .slogan {{ color: {GREEN}; font: 600 15pt/1.25 "El Messiri", serif; margin-top: 2.5mm }}
-.cover .slogan-fr {{ color: #5b6d66; font-size: 7.4pt; font-style: italic }}
-.cover .tagline {{ color: #a7843f; font-size: 5.8pt; letter-spacing: .5mm; font-weight: 700; margin-top: 1mm }}
-.cover .tagmark {{ position: absolute; left: {BLEED + PW / 2}mm; top: {BLEED + 66 + 1}mm; transform: translate(-50%, -50%) }}
-.cover .title {{ margin-top: 53mm; display: flex; flex-direction: column; line-height: 1.2 }}
-.cover .title span {{ color: {GREEN}; font: 700 13.5pt "El Messiri", serif }}
-.cover .title small {{ color: #5b6d66; font: 400 6.6pt "Tajawal", sans-serif }}
-.cover .nfc {{ margin-top: 1.6mm; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: .5mm 4mm; font: 700 8pt "Tajawal", sans-serif; letter-spacing: .4mm }}
-.cover .feats {{ list-style: none; display: flex; width: 92mm; margin-top: 6.5mm }}
-.cover .feats li {{ flex: 1; display: flex; flex-direction: column; align-items: center; gap: .6mm; padding: 0 1.5mm; line-height: 1.2 }}
-.cover .feats li + li {{ border-right: .3mm solid rgba(216,179,106,.7) }}
-.cover .feats b {{ font-size: 7.6pt; color: {GREEN} }}
-.cover .feats i {{ font-style: normal; font-size: 5.8pt; color: #5b6d66 }}
+.cover .in {{ padding-top: 5mm }}
+.cover .slogan {{ color: {GOLD2}; font: 700 15pt/1.2 "El Messiri", serif; margin-top: 1.5mm }}
+.cover .tagline {{ color: {CREAM}; font: 500 7.5pt "Tajawal", sans-serif; letter-spacing: .2mm; margin-top: .6mm; opacity: .95 }}
+.cover .tagmark {{ position: absolute; left: {BLEED + PW / 2}mm; top: {BLEED + 69 + 1.5}mm; transform: translate(-50%, -50%) }}
+.cover .title {{ margin-top: 53mm; color: {GREEN}; font: 700 17pt "El Messiri", serif }}
+.cover .nfc {{ margin-top: 1.2mm; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: .6mm 5mm; font: 800 10pt "Tajawal", sans-serif; letter-spacing: .3mm }}
+.cover .feats {{ list-style: none; display: flex; width: 90mm; margin-top: 5mm }}
+.cover .feats li {{ flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1mm; line-height: 1.25 }}
+.cover .feats li + li {{ border-right: .35mm solid {GOLD} }}
+.cover .feats b {{ font-size: 8pt; color: {GREEN} }}
 /* back */
-.back .in {{ justify-content: center; padding-bottom: 18mm; gap: 3mm }}
-.back .mark {{ opacity: .9 }}
+.back .in {{ justify-content: center; padding-bottom: 18mm; gap: 4mm }}
 .back .dua {{ color: {GREEN}; font: 600 11pt "El Messiri", serif }}
-.back .dua-fr {{ color: #5b6d66; font-size: 6.2pt; font-style: italic; margin-top: -2mm }}
 /* keychain panel */
 .keys .in {{ padding-top: 7mm }}
-.keys .thanks {{ color: {GREEN}; font: 600 13.5pt/1.25 "El Messiri", serif }}
-.keys .thanks-fr {{ color: #5b6d66; font-size: 6.6pt; font-style: italic }}
+.keys .thanks {{ color: {GREEN}; font: 700 14pt/1.2 "El Messiri", serif }}
 .keys .heart {{ margin-top: 1mm }}
-.keys .qrbox {{ position: absolute; top: 94mm; width: 100%; display: flex; flex-direction: column; align-items: center }}
-.qr svg {{ display: block; border-radius: 2.2mm; box-shadow: 0 0 0 .5mm {GOLD} }}
-.qrcap {{ display: flex; flex-direction: column; line-height: 1.3 }}
-.keys .qrcap {{ margin-bottom: 2mm }}
-.keys .qrcap b {{ color: {GREEN}; font-size: 8pt }}
-.keys .qrcap span {{ color: #5b6d66; font-size: 6.4pt }}
+.keys .qrbox {{ position: absolute; top: 89mm; width: 100%; display: flex; flex-direction: column; align-items: center }}
+.keys .qrcap {{ color: {GREEN}; font-size: 8.5pt; font-weight: 700; line-height: 1.35; margin-bottom: 2mm }}
+.qr svg {{ display: block; border-radius: 2.2mm; box-shadow: 0 0 0 .7mm {GOLD} }}
 /* how-to panel */
-.howto .in {{ padding: 7mm 6.5mm 0; color: {CREAM} }}
-.pill {{ display: inline-flex; align-items: center; gap: 2mm; background: linear-gradient(145deg, {GOLD2}, {GOLD}); color: {GREEN}; border-radius: 99mm; padding: 1.4mm 6mm; font: 600 12pt "El Messiri", serif }}
-.pill small {{ font: 700 6.5pt "Tajawal", sans-serif; opacity: .75 }}
-.pill.small {{ font-size: 10pt; padding: 1.1mm 4.5mm; margin-top: 3.4mm }}
-.howto .lead {{ font-size: 7.6pt; font-weight: 700; margin-top: 2.6mm; line-height: 1.35 }}
-.howto .lead-fr {{ font-size: 5.8pt; color: {GOLD2}; opacity: .85 }}
-.howto ol {{ list-style: none; width: 100%; margin-top: 2.6mm; display: flex; flex-direction: column; gap: 1.8mm }}
-.howto li {{ display: flex; align-items: center; gap: 2.2mm; background: rgba(255,255,255,.07); border: .25mm solid rgba(216,179,106,.35); border-radius: 3mm; padding: 1.6mm 2.4mm; text-align: right }}
-.howto li .n {{ flex: none; width: 5mm; height: 5mm; border-radius: 50%; background: {GOLD}; color: {GREEN}; font-size: 7.5pt; font-weight: 700; display: grid; place-items: center; margin-right: auto }}
-.howto li div {{ display: flex; flex-direction: column; line-height: 1.3; flex: 1 }}
-.howto li b {{ font-size: 8pt; font-weight: 700; color: {CREAM} }}
-.howto li i {{ font-style: normal; font-size: 5.9pt; color: {GOLD2}; opacity: .85; text-align: right }}
-.howto .note {{ font-size: 5.9pt; line-height: 1.4; color: {CREAM}; opacity: .85; margin-top: 2.2mm }}
-.howto .note b {{ color: {GOLD2} }}
-.howto .note.fr {{ margin-top: .3mm; font-size: 5.3pt; opacity: .7 }}
-.howto .vid {{ display: flex; align-items: center; gap: 3.5mm; margin-top: 3mm; width: 100% }}
-.howto .vid .qrcap {{ text-align: right; flex: 1 }}
-.howto .qrcap b {{ color: {CREAM}; font-size: 7.8pt }}
-.howto .qrcap span {{ color: {GOLD2}; font-size: 6pt; opacity: .85 }}
-.howto .help {{ display: flex; flex-direction: column; margin-top: 4.5mm; font-size: 6.2pt; line-height: 1.35; color: {GOLD2} }}
-.howto .help [lang=fr] {{ font-size: 5.4pt; opacity: .8 }}
+.howto .in {{ padding: 7mm 6mm 0; color: {CREAM} }}
+.howto .lead {{ font-size: 8.4pt; font-weight: 700; line-height: 1.45; margin-top: 3mm }}
+.howto ol {{ list-style: none; width: 100%; margin: 3.5mm 0 4mm; display: flex; flex-direction: column; gap: 2.6mm }}
+.howto li {{ display: flex; align-items: center; gap: 2.5mm }}
+.howto li .ic {{ flex: none; width: 9mm; height: 9mm; border-radius: 50%; border: .35mm solid {GOLD}; display: grid; place-items: center }}
+.howto li .box {{ flex: 1; display: flex; align-items: center; gap: 2.5mm; background: {CREAM}; border-radius: 3mm; padding: 2mm 3mm; text-align: right }}
+.howto li .n {{ flex: none; width: 5.5mm; height: 5.5mm; border-radius: 50%; background: {GOLD}; color: {GREEN}; font-size: 8pt; font-weight: 800; display: grid; place-items: center }}
+.howto li b {{ font-size: 8pt; line-height: 1.4; color: {GREEN} }}
+.howto .vcap {{ font-size: 8.2pt; font-weight: 700; line-height: 1.4; margin: 2.6mm 0 2.6mm }}
+.howto .help {{ font-size: 7pt; line-height: 1.45; color: {GOLD2}; margin-top: 3.5mm }}
 '''
     fold = f'<i class="fold" style="left:{PW + BLEED}mm"></i><i class="fold b" style="left:{PW + BLEED}mm"></i>'
     # outside: cover on the left, back on the right (Arabic booklet). inside: keychain left, how-to right.
